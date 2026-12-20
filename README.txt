@@ -1,0 +1,2 @@
+TAHIR SOLAR FLARE V18
+Deploy the entire extracted folder. Contact form tries FormSubmit AJAX first using URL-encoded data. If the service fails, choose the native FormSubmit backup; the confirmation page returns to the same website. Activation may be required via Gmail. Check spam and inbox after testing. Avoid resubmitting if a timed-out message already arrived. The intro video is 20 seconds long and includes the new Jacob narration. The original projects are unchanged.
