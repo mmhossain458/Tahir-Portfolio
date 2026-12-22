@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tahir
+      POSTGRES_USER: tahir
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - stage_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U tahir -d tahir"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+    networks: [internal]
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [internal, edge]
+  gateway:
+    image: caddy:2
+    ports:
+      - "127.0.0.1:18480:8080"
+    volumes:
+      - ./site:/srv:ro
+      - ./deploy/Caddyfile.stage:/etc/caddy/Caddyfile:ro
+    restart: unless-stopped
+    networks:
+      edge:
+        ipv4_address: 172.29.10.2
+  mail:
+    build: ./backend
+    profiles: ["mail"]
+    command: ["python","worker.py"]
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [internal, edge]
+volumes:
+  stage_data:
+networks:
+  internal:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: 172.29.10.0/24
