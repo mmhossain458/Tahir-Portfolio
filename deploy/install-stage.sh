@@ -46,4 +46,4 @@ else
   echo 'python3 missing on host — database write smoke test skipped.'
 fi
 echo 'Stage ready on loopback only. Production site was not modified.'
-echo 'Contact email delivery is NOT configured yet. The form stores submissions in the stage database.'
+echo 'The public contact form uses FormSubmit. The separate Python contact API is for learning; its SMTP worker is not enabled by this script.'
