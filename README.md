@@ -1,30 +1,34 @@
-# Tahir Portfolio — VF (VPS release candidate)
+# Tahir Portfolio — VF Player Accounts
 
-**Not live yet — staged release candidate.** This is a full-stack starter for the next milestone. The original six project URLs remain. All six titles have been verified against the published HTML. Genuine screenshots still need to be captured. A separate Land It or Die leaderboard edition is included, using the published project source; the original link is unchanged.
+Complete solar-theme portfolio with the existing ten tabs, six original project links, 20-second introduction and FormSubmit contact form. This release adds an authenticated, same-origin edition of every project and a PostgreSQL-backed leaderboard. It is intended for the Linux VPS at tahirportfolio.com, not a static Netlify deployment.
 
-## How it works
-- `site/`: short portfolio and 20-second introduction, plus leaderboard viewer.
-- `backend/`: FastAPI + PostgreSQL, using parameterized SQL. The public contact form uses FormSubmit, as requested. The independent Python contact API and optional SMTP worker remain available for learning; they are not used by the website form.
-- `GET /api/leaderboard/land-it-or-die`, `POST /api/leaderboard/land-it-or-die` with JSON `{"player":"Player1","score":42}`. Blockcraft is supported too. Client-reported scores are **not verified**. The bundled Land It or Die edition submits the existing 0–100 landing score on successful landings; original external editions are unchanged.
-- `POST /api/contact` accepts name, email, subject, message and optional website honeypot.
+## Before going live: Google sign-in setup (required)
+1. In Google Cloud Console create/select a project, configure Google Auth Platform branding and audience/consent. For testing, add permitted test users; for public sign-in, configure the external audience and publish as appropriate.
+2. Create an OAuth client of type **Web application**. Set the authorized redirect URI to exactly `https://tahirportfolio.com/auth/callback`. For the isolated stage, also register `http://127.0.0.1:18480/auth/callback` if using that exact browser URL. Use the official Google interface; do not share client secrets in chat or Git.
+3. On the VPS put GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET into the deployment's private .env file (chmod 600). Set PUBLIC_ORIGIN to the exact origin, including https in production. Set DATABASE_URL and POSTGRES_PASSWORD using the existing database credentials or create strong new ones for a fresh database. See .env.example.
+4. Test the stage before replacing production. The supplied Mac command starts an isolated Docker deployment at /srv/tahir-fullstack-stage, port 18480 loopback. After first start, edit that stage's .env securely to include the Google settings and PUBLIC_ORIGIN=http://127.0.0.1:18480, then run `docker compose -p tahir-stage -f compose.stage.yaml up -d --build` there. Open http://127.0.0.1:18480 through the provided SSH tunnel, not localhost.
+5. Test two real Google accounts: confirm the login page appears when signed out, Google account selection works, email and picture appear only in your profile, name can be customized, and a score submitted by each account is ranked. Sign out, verify that direct game, video and portfolio URLs redirect to login. Check contact delivery in Gmail.
+6. Production: back up the current site, database and reverse-proxy configuration. The included Caddyfile gates all private static files through the authenticated Python API, and routes /api/* and /auth/* to FastAPI. Deploy the complete stack only after reviewing the VPS's existing reverse proxy and port ownership. **Do not simply upload site/ or start another public Caddy on occupied ports.** When using an existing reverse proxy, implement the same auth gate and preserve the origin. A static-only upload cannot enforce login or save scores. Keep HTTPS. Run `docker compose up -d --build` only once the production proxy plan is approved.
 
-## Linux deployment
-1. Obtain a Linux server with Docker Engine and Docker Compose installed. Clone the GitHub repository into `~/Tahir-Portfolio`. Check that ports 80 and 443 are free and allow them through the firewall. Keep PostgreSQL and API ports private.
-2. Copy `.env.example` to `.env`; use a random hex database password in both fields, e.g. with `openssl rand -hex 32`. Provide SMTP credentials securely (never commit them); set permissions with `chmod 600 .env`. Restrict SMTP credentials to a dedicated sender if available.
-3. Test first with a staging domain by setting DOMAIN and its DNS A/AAAA records to the server. Only switch the production domain after verifying the deployment. Caddy automatically requests a TLS certificate once DNS and ports are ready.
-4. Run `docker compose up -d --build` and `docker compose ps`. Visit `https://YOUR_DOMAIN/api/health`. Submit one FormSubmit test message and check the recipient inbox. Test a score through the API and verify it survives container restart.
-5. For the game integration: call the POST endpoint at game over, with the real in-game result and a nickname, then query the leaderboard. Do not collect players' real names or emails. An example is the request schema above; the included leaderboard-enabled edition already calls this API after a successful landing.
-6. Enable GitHub Actions only after initial deployment: set repository variable DEPLOY_ENABLED=true and the four secrets DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, DEPLOY_HOST, DEPLOY_USER. Use a restricted deployment user with access only to this project, verify the host key, and ensure it can pull this repository. Review the workflow. Pushes to main then deploy automatically.
+## Leaderboards
+| Project | Score |
+| --- | --- |
+| Blockcraft | Natural blocks mined in survival in a page session |
+| Land It or Die | Landing score, 0–100 |
+| Castle Tower Fight | Enemies defeated in a completed non-admin run |
+| MathNova | Correct answers in a completed round |
+| CHOPPER | Rings collected in one flight |
+| Neon Rainbow Clock | Countdowns completed in a page session (activity ranking, not a game) |
 
-## Operations
-Make regular encrypted PostgreSQL backups and restrict access to contact messages. Configure log rotation, monitoring, SMTP delivery health and message retention before public launch. The basic per-IP limiter is single-worker; use a shared rate limiter if scaling. Do not publish until HTTPS, a real database and email are verified. Keep the current V19 website live until the replacement is tested.
+A single Google account has a personal best per project. Rankings use ties; names may be changed in profile. The score API derives player identity from the server session, not submitted names. Scores are **client-reported, not cheat-proof**; the original games are client-side. The admin controls in Castle Tower Fight are preserved but use of score-affecting admin actions disqualifies new submissions in that page. No old anonymous records are attributed to new Google identities. The original external project URLs remain unchanged and accessible independently of the portfolio; the login gate applies to the portfolio-hosted ranked editions. Original external dependencies (e.g. Three.js) remain.
 
-## Existing VPS: safe staging first (recommended)
-Use the included `Deploy Tahir VPS Stage.command` on the Mac. Extract the entire ZIP, then launch the command from Finder or run `bash "Deploy Tahir VPS Stage.command"` from that extracted directory. It uses the VPS address already supplied, prompts for SSH authentication normally, and deploys to a separate directory and loopback port 18480. It does not modify the production document root, DNS, TLS, or web server configuration. Docker Compose must already be installed. If not, it reports the missing dependency without installing software.
+## Account privacy
+Google account selection uses OAuth authorization code + PKCE, state and nonce. Google verifies identity; only name, verified email and picture are fetched. Profile supports optional phone number, stored privately and not shown in rankings. No Google password, Chrome browsing history, or access to Gmail is requested. Sessions use opaque, hashed database tokens with HttpOnly cookies, Secure on HTTPS, SameSite=Lax and seven-day expiration. Use a nickname if desired. Google credentials are not in this ZIP. The owner needs to establish appropriate privacy notice, data retention/deletion procedure and applicable consent before public release.
 
-The command verifies the real PostgreSQL-backed API, tests database score writes and reads (and contact writes when mail is disabled), removes the test rows and opens an SSH tunnel for a local preview. Visit http://localhost:18480. The public contact form uses FormSubmit and requires recipient activation. The optional Python contact API stores messages in staging PostgreSQL, but its email worker is disabled until SMTP settings are configured. After checking staging, add SMTP settings to the VPS .env file (do not publish it) and enable the mail profile with `docker compose -p tahir-stage -f compose.stage.yaml --profile mail up -d`. A message saved during staging may be emailed when the worker starts; remove only your own test messages if needed before enabling email.
+## Contact
+Existing FormSubmit recipient: muhammadtahirhossain@gmail.com. The contact page uses same-origin relay with an existing direct fallback. FormSubmit activation and its delivery timing are external; check inbox and spam for a real test. FormSubmit acceptance is not proof of inbox delivery.
 
-Next, inspect the existing reverse proxy and make a reviewed change routing /api/ to the tested backend and serving the new site. Do not start the production Caddy container on ports 80/443 alongside an existing web server. Back up the current site and proxy configuration before cutover. Verify actual game integration, database persistence, FormSubmit inbox delivery and HTTPS before switching production. Real project screenshots remain pending. The bundled leaderboard game still needs end-to-end testing on the VPS.
+## Tests
+`cd backend && python -m unittest -v` covers mock database gate, scores, private profile, origin validation, OAuth redirect initiation and FormSubmit relay. JavaScript syntax checked across all pages and game scripts. Browser end-to-end and real Google/PostgreSQL deployment not verified in this environment. The stage smoke test checks protected direct URLs and API health against a running stack; it does not create fake Google users.
 
-## Solar Flare upgrade
-The contact form uses a URL-encoded AJAX POST to avoid a JSON CORS preflight where supported, plus DNS preconnect, immediate sending feedback and a delayed-service notice. FormSubmit remains the external service; its response times and inbox delivery are not guaranteed. All ten portfolio sections and original project links remain.
+GitHub workflow is opt-in using repository variable DEPLOY_ENABLED and configured SSH secrets. This archive is not a GitHub push or production deployment.

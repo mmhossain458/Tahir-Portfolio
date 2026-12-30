@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="/games/leaderboard-client.js" data-game="land-it-or-die" data-metric="landing points out of 100"></script>
 <meta charset="utf-8">
 <!-- This site is hosted on Netlify. Anyone can build and deploy a site
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=7c0c75b4-f2b6-41e0-97f4-a45c949babac
@@ -254,14 +254,6 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
     <div id="rDetail"></div>
     <div id="rStats"></div>
     <div id="rNotes"></div>
-<div id="onlineScore" hidden style="margin:15px 0;padding:14px;border:1px solid #64d4f477;border-radius:10px;background:#081421dd">
-  <label for="onlinePlayer" style="display:block;margin-bottom:6px">Global leaderboard — submit your landing score</label>
-  <input id="onlinePlayer" maxlength="24" autocomplete="off" placeholder="Player nickname" style="max-width:100%;padding:10px;border-radius:6px">
-  <button type="button" id="onlineSend" class="btn alt">Submit score</button>
-  <a href="../leaderboard.html" target="_blank" rel="noopener" style="color:#8be4ff;display:inline-block;margin:8px 0">View leaderboard ↗</a>
-  <p id="onlineStatus" role="status" aria-live="polite" style="margin:4px 0"></p>
-  <small>Public nickname and score only. Scores are client-reported.</small>
-</div>
     <div class="row2"><button class="btn alt" id="rMenu">MISSIONS</button><button class="btn alt" id="rReplay">REPLAY</button><button class="btn" id="rRetry">RETRY</button><button class="btn" id="rNext">NEXT</button></div>
   </section>
 
@@ -2481,24 +2473,6 @@ function boot() {
   }
 
   // ---------------- results ----------------
-  let scoreSubmissionGeneration=0;
-  function prepareOnlineScore(total) {
-    const generation=++scoreSubmissionGeneration;
-    const box=$('onlineScore'),btn=$('onlineSend'),message=$('onlineStatus'),nickname=$('onlinePlayer');
-    box.hidden=total===null;btn.disabled=false;message.textContent='';
-    btn.onclick=async ()=>{
-      if(btn.disabled||generation!==scoreSubmissionGeneration||total===null)return;
-      const player=nickname.value.trim();
-      if(!/^[a-zA-Z0-9 _-]{1,24}$/.test(player)){message.textContent='Use a nickname of 1–24 letters, numbers, spaces, underscores or hyphens.';return}
-      btn.disabled=true;message.textContent='Saving your score…';
-      try{
-        const r=await fetch('/api/leaderboard/land-it-or-die',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player,score:total})});
-        if(!r.ok)throw Error('Score not confirmed.');
-        const data=await r.json();if(data.saved!==true)throw Error('Score not confirmed.');
-        if(generation===scoreSubmissionGeneration)message.textContent='Score saved! Open the leaderboard to see your ranking.';
-      }catch(e){if(generation===scoreSubmissionGeneration){message.textContent='Could not confirm the save. Check the leaderboard before retrying.';btn.disabled=false}}
-    };
-  }
   function showResult() {
     mode = 'result';
     setFlightUI(false);
@@ -2506,7 +2480,6 @@ function boot() {
     const big = $('rBig');
     const stat = (label, val, cls) => '<div><span>' + label + '</span><b class="' + (cls || '') + '">' + val + '</b></div>';
     if (s.state === 'crashed') {
-      prepareOnlineScore(null);
       big.textContent = 'YOU DIED'; big.style.color = 'var(--red)'; big.style.fontSize = '';
       $('rSub').textContent = s.crash.title;
       $('rStars').innerHTML = '';
@@ -2516,8 +2489,7 @@ function boot() {
       $('rNext').hidden = true;
       showEarn(0, 'Crashes pay nothing.');
     } else {
-      const sc = scoreLanding(s);
-      prepareOnlineScore(sc.total);
+      const sc = scoreLanding(s); window.TahirRanks.report(sc.total);
       big.textContent = sc.rating + '!'; big.style.fontSize = sc.rating.length >= 6 ? 'clamp(40px,min(10vw,13vh),90px)' : ''; big.style.color = sc.rating === 'BUTTER' ? 'var(--amber)' : sc.rating === 'SMOOTH' ? 'var(--green)' : sc.rating === 'FIRM' ? 'var(--cyan)' : 'var(--red)';
       $('rSub').textContent = 'SCORE ' + sc.total + ' / 100 · ' + m.name.toUpperCase();
       $('rStars').innerHTML = starStr(sc.stars);

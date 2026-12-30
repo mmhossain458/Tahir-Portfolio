@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head><script src="/games/leaderboard-client.js" data-game="mathnova" data-metric="correct answers in a completed round"></script>
+
+<meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=027b76ba-4537-49c9-8431-d03e43d43099
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f45565"><meta name="description" content="MathNova — play math games, earn rewards, master multiplication and track your progress.">
+
+<title>MathNova 6.1 — Math Adventures</title>
+
+<style>
+
+:root{
+
+ --accent:#f45565;
+
+ --accent2:#ff9874;
+
+ --bg:#fff5f3;
+
+ --panel:#fff;
+
+ --ink:#29263f;
+
+ --muted:#807d92;
+
+ --soft:#fff0ed;
+
+ --border:#f1e3e3;
+
+}
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;background:var(--bg);color:var(--ink);
+
+ font-family:Arial,sans-serif;
+
+ transition:background .25s;
+
+}
+
+button,input,select{font:inherit}
+
+button{cursor:pointer}
+
+button:disabled{opacity:.5;cursor:default}
+
+button:hover:not(:disabled){filter:brightness(.97)}
+
+header{
+
+ background:var(--panel);padding:16px 4%;
+
+ display:flex;justify-content:space-between;
+
+ align-items:center;gap:12px;flex-wrap:wrap;
+
+ border-bottom:1px solid var(--border);
+
+}
+
+.logo{font-size:26px;font-weight:900;color:var(--accent)}
+
+.userbox{display:flex;align-items:center;gap:12px}
+
+.userface{font-size:36px}
+
+.stats{display:flex;gap:9px;flex-wrap:wrap}
+
+.stat{
+
+ background:var(--soft);border-radius:14px;
+
+ padding:10px 14px;font-weight:800;
+
+}
+
+nav{
+
+ display:flex;gap:9px;overflow-x:auto;
+
+ padding:14px 4%;background:var(--panel);
+
+ border-bottom:1px solid var(--border);
+
+}
+
+nav button{
+
+ white-space:nowrap;border:0;border-radius:13px;
+
+ background:var(--soft);color:var(--ink);
+
+ padding:12px 16px;font-weight:800;
+
+}
+
+nav button.active{
+
+ background:var(--accent);color:white;
+
+}
+
+main{max-width:1150px;margin:auto;padding:22px 16px}
+
+.page{display:none}
+
+.page.active{display:block}
+
+.hero{
+
+ padding:35px;border-radius:27px;
+
+ background:linear-gradient(120deg,var(--accent),var(--accent2));
+
+ color:white;display:flex;justify-content:space-between;
+
+ align-items:center;gap:15px;
+
+ box-shadow:0 14px 35px #00000015;
+
+}
+
+.hero h1{font-size:clamp(27px,5vw,45px);margin:10px 0}
+
+.hero p{line-height:1.7}
+
+.heroart{font-size:85px}
+
+h2{margin:26px 0 15px}
+
+.grid{
+
+ display:grid;
+
+ grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+
+ gap:16px;
+
+}
+
+.card{
+
+ background:var(--panel);padding:22px;
+
+ border:1px solid var(--border);
+
+ border-radius:23px;
+
+ box-shadow:0 7px 25px #00000008;
+
+}
+
+.card h3{margin:13px 0 8px}
+
+.card p{color:var(--muted);line-height:1.6;font-size:14px}
+
+.symbol{
+
+ width:62px;height:62px;border-radius:18px;
+
+ display:grid;place-items:center;
+
+ font-size:33px;background:var(--soft);
+
+}
+
+.primary,.smallbtn{
+
+ border:0;border-radius:13px;font-weight:800;
+
+ padding:13px 19px;
+
+}
+
+.primary{background:var(--accent);color:white}
+
+.smallbtn{background:var(--soft);color:var(--accent)}
+
+.whitebtn{
+
+ border:0;background:white;color:var(--accent);
+
+ padding:14px 20px;border-radius:14px;font-weight:900;
+
+}
+
+.row{
+
+ display:flex;justify-content:space-between;
+
+ align-items:center;gap:12px;flex-wrap:wrap;
+
+}
+
+.progress{
+
+ height:12px;background:var(--border);
+
+ border-radius:20px;overflow:hidden;
+
+}
+
+.fill{
+
+ width:0;height:100%;
+
+ background:linear-gradient(90deg,var(--accent),var(--accent2));
+
+ transition:width .25s;
+
+}
+
+.gamebox{
+
+ max-width:710px;margin:auto;text-align:center;
+
+ background:var(--panel);border-radius:25px;
+
+ padding:25px;box-shadow:0 12px 30px #0000000a;
+
+}
+
+.question{
+
+ font-size:clamp(40px,8vw,70px);
+
+ font-weight:900;margin:35px 0;
+
+}
+
+.answers{
+
+ display:grid;grid-template-columns:1fr 1fr;
+
+ gap:13px;margin:25px 0;
+
+}
+
+.answer{
+
+ padding:23px;border-radius:18px;
+
+ background:var(--soft);color:var(--ink);
+
+ border:3px solid transparent;
+
+ font-size:27px;font-weight:900;
+
+}
+
+.answer:hover{border-color:var(--accent)}
+
+.answer.correct{background:#d5f7e9;color:#12674c;border-color:#22bc91}
+
+.answer.wrong{background:#ffe0e4;color:#a23950;border-color:#f45565}
+
+.feedback{min-height:35px;font-weight:800}
+
+input,select{
+
+ background:var(--panel);color:var(--ink);
+
+ border:2px solid var(--border);
+
+ padding:13px;border-radius:12px;
+
+ max-width:100%;
+
+}
+
+.center{text-align:center}
+
+.theme-swatch{
+
+ height:95px;border-radius:15px;
+
+ padding:19px;display:flex;align-items:center;
+
+ justify-content:center;
+
+}
+
+.theme-swatch span{
+
+ display:block;width:80%;height:45px;
+
+ border-radius:13px;
+
+}
+
+.theme-card.selected{outline:3px solid var(--accent)}
+
+.character{
+
+ border:2px solid var(--border);
+
+ background:var(--soft);
+
+ border-radius:17px;
+
+ padding:12px 5px;
+
+ text-align:center;
+
+ color:var(--ink);
+
+}
+
+.character .face{font-size:43px}
+
+.character.selected{
+
+ border-color:var(--accent);
+
+ background:var(--panel);
+
+}
+
+.character small{display:block;margin-top:6px}
+
+.character-grid{
+
+ display:grid;
+
+ grid-template-columns:repeat(auto-fill,minmax(95px,1fr));
+
+ gap:10px;
+
+}
+
+.flashcard{
+
+ margin:20px 0;padding:50px 15px;
+
+ border-radius:22px;cursor:pointer;color:white;
+
+ background:linear-gradient(120deg,var(--accent),var(--accent2));
+
+}
+
+.flashcard h1{font-size:52px}
+
+.notice{
+
+ background:var(--soft);padding:15px;
+
+ border-radius:13px;color:var(--accent);
+
+}
+
+.two{
+
+ display:grid;grid-template-columns:1fr 1fr;gap:16px;
+
+}
+
+@media(max-width:600px){
+
+ .heroart{display:none}
+
+ .hero{padding:23px}
+
+ .two{grid-template-columns:1fr}
+
+ .answer{padding:17px}
+
+ header{padding:14px}
+
+ nav{padding:12px}
+
+}
+
+
+/* ===== MATHNOVA 6.1 VISUAL UPGRADE ===== */
+:root {
+  color-scheme: light;
+  --shadow-soft: 0 10px 30px rgba(40, 35, 60, .07);
+  --shadow-lift: 0 18px 42px rgba(40, 35, 60, .13);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 34rem),
+    var(--bg);
+  line-height: 1.5;
+}
+header {
+  position: relative;
+  padding: 17px max(4%, calc((100% - 1220px)/2));
+  box-shadow: 0 3px 18px rgba(30, 25, 50, .035);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -.8px;
+  font-size: 28px;
+}
+.userbox { padding: 7px 13px 7px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); }
+.userface { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--soft); }
+.stats { gap: 8px; }
+.stat {
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 10px rgba(30, 25, 50, .035);
+  padding: 10px 15px;
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 12px max(4%, calc((100% - 1220px)/2));
+  box-shadow: 0 7px 20px rgba(30, 25, 50, .045);
+  scrollbar-width: thin;
+}
+nav button {
+  border: 1px solid transparent;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+nav button:hover:not(.active) { border-color: var(--border); transform: translateY(-1px); }
+nav button.active { box-shadow: 0 6px 15px color-mix(in srgb, var(--accent) 25%, transparent); }
+main { max-width: 1220px; padding: 30px 20px 60px; }
+.page.active { animation: pageIn .28s ease both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 245px;
+  padding: clamp(25px, 5vw, 48px);
+  background:
+    radial-gradient(circle at 80% 20%, rgba(255,255,255,.24), transparent 15rem),
+    linear-gradient(120deg, var(--accent), var(--accent2));
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 260px; height: 260px;
+  right: 7%; bottom: -180px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 50%;
+  box-shadow: 0 0 0 25px rgba(255,255,255,.055), 0 0 0 55px rgba(255,255,255,.04);
+}
+.hero > * { position: relative; z-index: 1; }
+.hero h1 { letter-spacing: -1.5px; }
+.hero p { max-width: 570px; opacity: .94; }
+.heroart { filter: drop-shadow(0 12px 10px rgba(0,0,0,.12)); animation: float 3.4s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-9px) rotate(3deg); } }
+h2 { letter-spacing: -.5px; }
+.grid { gap: 18px; }
+.card {
+  border-radius: 22px;
+  box-shadow: var(--shadow-soft);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.grid .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); }
+.symbol { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent); }
+.primary, .smallbtn, .whitebtn, .answer, .character {
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.primary { box-shadow: 0 7px 16px color-mix(in srgb, var(--accent) 22%, transparent); }
+.primary:hover:not(:disabled), .whitebtn:hover, .smallbtn:hover:not(:disabled) { transform: translateY(-2px); }
+.primary:active, .smallbtn:active, .whitebtn:active, .answer:active { transform: scale(.98); }
+.whitebtn { box-shadow: 0 7px 18px rgba(40, 25, 35, .12); }
+.progress { height: 13px; background: color-mix(in srgb, var(--border) 80%, var(--panel)); }
+.fill { border-radius: inherit; }
+.gamebox { border: 1px solid var(--border); box-shadow: var(--shadow-lift); }
+.answer { min-height: 82px; box-shadow: 0 4px 12px rgba(40, 35, 60, .045); }
+.answer:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(40, 35, 60, .09); }
+.flashcard { box-shadow: 0 15px 30px color-mix(in srgb, var(--accent) 22%, transparent); user-select: none; }
+input, select { outline: none; transition: border-color .18s, box-shadow .18s; }
+input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, white); outline-offset: 3px; }
+.notice { border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border)); }
+.theme-card.selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-soft); }
+.character:hover { transform: translateY(-2px); border-color: var(--accent); }
+@media (max-width: 700px) {
+  header { gap: 10px; }
+  .logo { font-size: 24px; }
+  .stats { width: 100%; }
+  .stat { flex: 1; text-align: center; padding: 9px 8px; }
+  nav { top: 0; padding: 10px 12px; }
+  main { padding: 20px 13px 42px; }
+  .hero { min-height: 0; }
+  .heroart { font-size: 68px; }
+  .card { padding: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+ <div class="logo">🚀 MathNova 6.0</div>
+
+ <div class="userbox">
+
+  <span class="userface" id="headerAvatar">🧑‍🚀</span>
+
+  <b id="headerName">Explorer</b>
+
+ </div>
+
+ <div class="stats">
+
+  <div class="stat">🪙 <span id="coins">0</span></div>
+
+  <div class="stat">⭐ <span id="xp">0</span></div>
+
+  <div class="stat">🏆 Lv <span id="level">1</span></div>
+
+ </div>
+
+</header>
+
+<!-- ALL BUTTONS ARE ALWAYS VISIBLE HERE -->
+
+<nav>
+
+ <button data-page="home" onclick="show('home')">🏠 Home</button>
+
+ <button data-page="practice" onclick="show('practice')">🧮 Practice</button>
+
+ <button data-page="flash" onclick="show('flash')">🃏 Flashcards</button>
+
+ <button data-page="shop" onclick="show('shop')">🛍️ Shop</button>
+
+ <button data-page="awards" onclick="show('awards')">🏆 Awards</button>
+
+ <button data-page="themes" onclick="show('themes')">🎨 Theme Studio</button>
+
+ <button data-page="profile" onclick="show('profile')">👤 My Profile</button>
+
+</nav>
+
+<main>
+
+<!-- HOME -->
+
+<section class="page active" id="home">
+
+ <div class="hero">
+
+  <div>
+
+   <b>WELCOME TO YOUR MATH UNIVERSE</b>
+
+   <h1>Hello, <span id="heroName">Explorer</span>! 🚀</h1>
+
+   <p>Play exciting math games, collect rewards,
+
+   customize your character and become a math legend.</p>
+
+   <button class="whitebtn" onclick="start('mixed')">
+
+    ▶ Play Now
+
+   </button>
+
+  </div>
+
+  <div class="heroart" id="heroAvatar">🧑‍🚀</div>
+
+ </div>
+
+ <h2>🎮 Math Adventures</h2>
+
+ <div class="grid" id="homeModes"></div>
+
+ <h2>📊 Your Progress</h2>
+
+ <div class="two">
+
+  <div class="card">
+
+   <div class="row">
+
+    <b>Next Level</b><b id="levelText">0 / 200 XP</b>
+
+   </div>
+
+   <br>
+
+   <div class="progress"><div class="fill" id="levelBar"></div></div>
+
+   <p>Keep playing to unlock your next level!</p>
+
+  </div>
+
+  <div class="card">
+
+   <div class="row">
+
+    <b>🎯 Daily Quest</b>
+
+    <b id="dailyText">0 / 10</b>
+
+   </div>
+
+   <br>
+
+   <div class="progress"><div class="fill" id="dailyBar"></div></div>
+
+   <p>Get 10 correct answers today for 100 bonus coins.</p>
+
+  </div>
+
+ </div>
+
+</section>
+
+<!-- PRACTICE -->
+
+<section class="page" id="practice">
+
+ <h2>🧮 Practice Arena</h2>
+
+ <div class="card">
+
+  <div class="row">
+
+   <label>Difficulty
+
+    <select id="difficulty" onchange="changeDifficulty(this.value)">
+
+     <option value="easy">Easy</option>
+
+     <option value="medium">Medium</option>
+
+     <option value="hard">Hard</option>
+
+     <option value="expert">Expert</option>
+
+    </select>
+
+   </label>
+
+   <label>Questions
+
+    <select id="count">
+
+     <option value="10">10</option>
+
+     <option value="20">20</option>
+
+     <option value="30">30</option>
+
+    </select>
+
+   </label>
+
+  </div>
+
+ </div>
+
+ <h2>Choose a Game</h2>
+
+ <div class="grid" id="practiceModes"></div>
+
+</section>
+
+<!-- GAME -->
+
+<section class="page" id="game">
+
+ <div class="gamebox">
+
+  <div class="row">
+
+   <b>🎯 <span id="round">1/10</span></b>
+
+   <b>❤️ <span id="hearts">3</span></b>
+
+   <b>🔥 <span id="streak">0</span></b>
+
+   <b>⏱ <span id="timer">∞</span></b>
+
+  </div>
+
+  <br>
+
+  <div class="progress">
+
+   <div class="fill" id="gameBar"></div>
+
+  </div>
+
+  <p id="modeTitle">Math Challenge</p>
+
+  <div class="question" id="question">5 + 3 = ?</div>
+
+  <div class="answers" id="answers"></div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <button class="smallbtn" onclick="show('practice')">
+
+   ✕ Leave Game
+
+  </button>
+
+ </div>
+
+</section>
+
+<!-- FLASHCARDS -->
+
+<section class="page" id="flash">
+
+ <div class="card center" style="max-width:570px;margin:auto">
+
+  <h2>🃏 Multiplication Flashcards</h2>
+
+  <p>Choose a multiplication table.</p>
+
+  <select id="tableSelect" onchange="newFlash()">
+
+   <option value="2">2 Times Table</option>
+
+   <option value="3">3 Times Table</option>
+
+   <option value="4">4 Times Table</option>
+
+   <option value="5">5 Times Table</option>
+
+   <option value="6">6 Times Table</option>
+
+   <option value="7">7 Times Table</option>
+
+   <option value="8">8 Times Table</option>
+
+   <option value="9">9 Times Table</option>
+
+   <option value="10">10 Times Table</option>
+
+   <option value="11">11 Times Table</option>
+
+   <option value="12">12 Times Table</option>
+
+  </select>
+
+  <div class="flashcard" onclick="revealFlash()">
+
+   <p>CLICK TO REVEAL</p>
+
+   <h1 id="flashQuestion">2 × 5</h1>
+
+   <h2 id="flashAnswer">?</h2>
+
+  </div>
+
+  <button class="primary" onclick="newFlash()">Next Card →</button>
+
+ </div>
+
+</section>
+
+<!-- SHOP -->
+
+<section class="page" id="shop">
+
+ <h2>🛍️ Reward Shop</h2>
+
+ <div class="grid" id="shopGrid"></div>
+
+ <p class="notice" id="shopNotice">Earn coins by solving math questions!</p>
+
+</section>
+
+<!-- AWARDS -->
+
+<section class="page" id="awards">
+
+ <h2>🏆 Achievements</h2>
+
+ <div class="grid" id="awardGrid"></div>
+
+</section>
+
+<!-- THEME STUDIO -->
+
+<section class="page" id="themes">
+
+ <div class="card">
+
+  <h2>🎨 Theme Studio</h2>
+
+  <p>Choose a color theme. Your whole MathNova game
+
+  will change instantly!</p>
+
+  <div class="grid" id="themeGrid"></div>
+
+ </div>
+
+</section>
+
+<!-- PROFILE -->
+
+<section class="page" id="profile">
+
+ <div class="card">
+
+  <h2>👤 My Profile</h2>
+
+  <div class="center">
+
+   <div style="font-size:85px" id="profileAvatar">🧑‍🚀</div>
+
+   <h2 id="profileName">Explorer</h2>
+
+  </div>
+
+  <h3>✏️ Change Your Name</h3>
+
+  <div class="row" style="justify-content:flex-start">
+
+   <input id="nameInput" maxlength="24"
+
+    placeholder="Enter your player name">
+
+   <button class="primary" onclick="saveName()">Save Name</button>
+
+  </div>
+
+  <h3>🎭 Choose Your Character</h3>
+
+  <p>Every character is free! Click any one to use it.</p>
+
+  <div class="character-grid" id="characterGrid"></div>
+
+  <h3>📊 My Stats</h3>
+
+  <div class="grid">
+
+   <div class="card"><b>Total Correct</b><h2 id="totalCorrect">0</h2></div>
+
+   <div class="card"><b>Games Completed</b><h2 id="totalGames">0</h2></div>
+
+   <div class="card"><b>Best Streak</b><h2 id="bestStreak">0</h2></div>
+
+   <div class="card"><b>Speed Record</b><h2 id="speedRecord">0</h2></div>
+
+  </div>
+
+  <p><button class="smallbtn" onclick="resetProgress()">Reset Progress</button></p>
+
+ </div>
+
+</section>
+
+</main>
+
+<script>
+
+"use strict";
+
+const KEY="mathnova6-profile";
+
+const defaults={
+
+ name:"Explorer",avatar:"🧑‍🚀",theme:0,
+
+ coins:0,xp:0,correct:0,games:0,
+
+ best:0,speedBest:0,difficulty:"easy",
+
+ owned:[],dailyDate:"",dailyCount:0,
+
+ dailyClaimed:false
+
+};
+
+let data;
+
+try{
+
+ data={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")};
+
+}catch(e){
+
+ data={...defaults};
+
+}
+
+if(!Array.isArray(data.owned))data.owned=[];
+
+const $=id=>document.getElementById(id);
+
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+const pick=a=>a[rand(0,a.length-1)];
+
+const modes=[
+
+ ["add","➕","Addition","Add numbers and earn coins."],
+
+ ["sub","➖","Subtraction","Improve your subtraction skills."],
+
+ ["mul","✖️","Multiplication","Master your times tables."],
+
+ ["div","➗","Division","Become a division champion."],
+
+ ["mixed","🌈","Mixed Challenge","Try all four operations."],
+
+ ["speed","⚡","Speed Rush","Solve questions in 60 seconds."]
+
+];
+
+const themes=[
+
+ ["Coral Red","#f45565","#ff9874","#fff5f3","#29263f"],
+
+ ["Ocean Blue","#3478ed","#67b8ff","#edf5ff","#223553"],
+
+ ["Royal Purple","#8659e9","#b49aff","#f4efff","#35264f"],
+
+ ["Emerald Green","#12a67e","#63d6a2","#eafaf3","#20453c"],
+
+ ["Sunset Orange","#f58332","#ffb765","#fff4e8","#50331f"],
+
+ ["Bubblegum Pink","#e84da0","#ff91c7","#fff0f8","#502a44"],
+
+ ["Midnight","#8d7bfa","#bd8bff","#191b30","#f3f0ff"],
+
+ ["Golden","#d9a21b","#ffd768","#fff9e5","#51411b"]
+
+];
+
+const characters=[
+
+ ["🧑‍🚀","Astronaut"],["🤖","Robot"],
+
+ ["🐲","Dragon"],["🦊","Fox"],
+
+ ["🐼","Panda"],["🐯","Tiger"],
+
+ ["🦁","Lion"],["🐻","Bear"],
+
+ ["🐱","Cat"],["🐶","Dog"],
+
+ ["🐸","Frog"],["🐵","Monkey"],
+
+ ["🦄","Unicorn"],["👑","Royal"],
+
+ ["🧙","Wizard"],["🧚","Fairy"],
+
+ ["🦸","Superhero"],["🥷","Ninja"],
+
+ ["👽","Alien"],["👻","Ghost"],
+
+ ["🦖","Dinosaur"],["🐧","Penguin"],
+
+ ["🐺","Wolf"],["🦋","Butterfly"]
+
+];
+
+const shopItems=[
+
+ ["life","❤️","Extra Heart",150],
+
+ ["boost","💎","Double XP",350],
+
+ ["shield","🛡️","Mistake Shield",400],
+
+ ["crown","👑","Royal Badge",500]
+
+];
+
+let game={
+
+ active:false,token:0,mode:"mixed",
+
+ round:0,total:10,correct:0,answer:0,
+
+ hearts:3,streak:0,locked:false,
+
+ seconds:60,clock:null,shield:0
+
+};
+
+function save(){
+
+ try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+
+ render();
+
+}
+
+function todayKey(){
+
+ const d=new Date();
+
+ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+
+}
+
+function checkDaily(){
+
+ const today=todayKey();
+
+ if(data.dailyDate!==today){
+
+  data.dailyDate=today;
+
+  data.dailyCount=0;
+
+  data.dailyClaimed=false;
+
+ }
+
+}
+
+function show(page){
+
+ if(page!=="game"){
+
+  game.active=false;
+
+  game.token++;
+
+  clearInterval(game.clock);
+
+ }
+
+ document.querySelectorAll(".page").forEach(el=>{
+
+  el.classList.toggle("active",el.id===page);
+
+ });
+
+ document.querySelectorAll("nav button").forEach(el=>{
+
+  el.classList.toggle("active",el.dataset.page===page);
+
+ });
+
+ render();
+
+ window.scrollTo(0,0);
+
+}
+
+function applyTheme(index){
+
+ index=Number(index);
+
+ if(!themes[index])index=0;
+
+ const t=themes[index];
+
+ const root=document.documentElement;
+
+ root.style.setProperty("--accent",t[1]);
+
+ root.style.setProperty("--accent2",t[2]);
+
+ root.style.setProperty("--bg",t[3]);
+
+ root.style.setProperty("--ink",t[4]);
+
+ const dark=index===6;
+
+ root.style.setProperty("--panel",dark?"#252840":"#ffffff");
+
+ root.style.setProperty("--soft",dark?"#343650":t[3]);
+
+ root.style.setProperty("--border",dark?"#393b55":"#f1e3e3");
+
+ root.style.setProperty("--muted",dark?"#b8b4d0":"#807d92");
+
+ data.theme=index;
+
+ save();
+
+}
+
+function renderThemes(){
+
+ $("themeGrid").innerHTML=themes.map((t,i)=>`
+
+  <div class="card center theme-card ${data.theme===i?"selected":""}">
+
+   <div class="theme-swatch" style="background:${t[3]}">
+
+    <span style="background:linear-gradient(90deg,${t[1]},${t[2]})"></span>
+
+   </div>
+
+   <h3>${t[0]}</h3>
+
+   <button class="smallbtn" onclick="applyTheme(${i})">
+
+    ${data.theme===i?"✓ Selected":"Apply Theme"}
+
+   </button>
+
+  </div>
+
+ `).join("");
+
+}
+
+function renderCharacters(){
+
+ $("characterGrid").innerHTML="";
+
+ characters.forEach(([emoji,name])=>{
+
+  const btn=document.createElement("button");
+
+  btn.className="character"+(data.avatar===emoji?" selected":"");
+
+  const face=document.createElement("div");
+
+  face.className="face";
+
+  face.textContent=emoji;
+
+  const label=document.createElement("small");
+
+  label.textContent=name;
+
+  btn.append(face,label);
+
+  btn.onclick=()=>selectCharacter(emoji);
+
+  $("characterGrid").appendChild(btn);
+
+ });
+
+}
+
+function selectCharacter(emoji){
+
+ data.avatar=emoji;
+
+ save();
+
+}
+
+function saveName(){
+
+ data.name=$("nameInput").value.trim().slice(0,24)||"Explorer";
+
+ save();
+
+}
+
+function render(){
+
+ checkDaily();
+
+ const level=Math.floor(data.xp/200)+1;
+
+ $("coins").textContent=data.coins;
+
+ $("xp").textContent=data.xp;
+
+ $("level").textContent=level;
+
+ $("headerAvatar").textContent=data.avatar;
+
+ $("headerName").textContent=data.name;
+
+ $("heroName").textContent=data.name;
+
+ $("heroAvatar").textContent=data.avatar;
+
+ $("profileAvatar").textContent=data.avatar;
+
+ $("profileName").textContent=data.name;
+
+ if(document.activeElement!==$("nameInput")){
+
+  $("nameInput").value=data.name;
+
+ }
+
+ $("levelText").textContent=(data.xp%200)+" / 200 XP";
+
+ $("levelBar").style.width=(data.xp%200)/2+"%";
+
+ $("dailyText").textContent=data.dailyCount+" / 10";
+
+ $("dailyBar").style.width=data.dailyCount*10+"%";
+
+ $("totalCorrect").textContent=data.correct;
+
+ $("totalGames").textContent=data.games;
+
+ $("bestStreak").textContent=data.best;
+
+ $("speedRecord").textContent=data.speedBest;
+
+ $("difficulty").value=data.difficulty;
+
+ renderThemes();
+
+ renderCharacters();
+
+ renderShop();
+
+ renderAwards();
+
+}
+
+function renderModes(){
+
+ const html=modes.map(([id,emoji,title,desc])=>`
+
+  <div class="card">
+
+   <div class="symbol">${emoji}</div>
+
+   <h3>${title}</h3>
+
+   <p>${desc}</p>
+
+   <button class="smallbtn" onclick="start('${id}')">Play Now →</button>
+
+  </div>
+
+ `).join("");
+
+ $("homeModes").innerHTML=html;
+
+ $("practiceModes").innerHTML=html;
+
+}
+
+function changeDifficulty(v){
+
+ data.difficulty=v;
+
+ save();
+
+}
+
+function makeQuestion(){
+
+ const max={
+
+  easy:12,medium:30,hard:100,expert:500
+
+ }[data.difficulty];
+
+ const op=["mixed","speed"].includes(game.mode)
+
+  ?pick(["add","sub","mul","div"]):game.mode;
+
+ let a,b;
+
+ if(op==="add"){
+
+  a=rand(1,max);b=rand(1,max);
+
+  game.answer=a+b;
+
+  return `${a} + ${b} = ?`;
+
+ }
+
+ if(op==="sub"){
+
+  a=rand(1,max);b=rand(1,max);
+
+  if(b>a)[a,b]=[b,a];
+
+  game.answer=a-b;
+
+  return `${a} − ${b} = ?`;
+
+ }
+
+ const cap={
+
+  easy:10,medium:15,hard:25,expert:40
+
+ }[data.difficulty];
+
+ a=rand(2,cap);b=rand(2,cap);
+
+ if(op==="mul"){
+
+  game.answer=a*b;
+
+  return `${a} × ${b} = ?`;
+
+ }
+
+ game.answer=a;
+
+ return `${a*b} ÷ ${b} = ?`;
+
+}
+
+function optionsFor(answer){
+
+ const set=new Set([answer]);
+
+ let attempts=0;
+
+ while(set.size<4&&attempts<100){
+
+  attempts++;
+
+  const delta=rand(1,Math.max(5,Math.ceil(Math.abs(answer)*.4)));
+
+  const n=answer+(Math.random()<.5?-delta:delta);
+
+  if(n>=0)set.add(n);
+
+ }
+
+ let n=1;
+
+ while(set.size<4)set.add(answer+n++);
+
+ const arr=[...set];
+
+ for(let i=arr.length-1;i>0;i--){
+
+  const j=rand(0,i);
+
+  [arr[i],arr[j]]=[arr[j],arr[i]];
+
+ }
+
+ return arr;
+
+}
+
+function start(mode){
+
+ clearInterval(game.clock);
+
+ const token=game.token+1;
+
+ game={
+
+  active:true,token,mode,round:0,
+
+  total:mode==="speed"?Infinity:Number($("count").value),
+
+  correct:0,answer:0,
+
+  hearts:data.owned.includes("life")?4:3,
+
+  streak:0,locked:false,seconds:60,
+
+  clock:null,shield:data.owned.includes("shield")?1:0
+
+ };
+
+ show("game");
+
+ game.active=true;
+
+ $("modeTitle").textContent=
+
+  modes.find(m=>m[0]===mode)[2];
+
+ $("timer").textContent=mode==="speed"?"60s":"∞";
+
+ nextQuestion();
+
+ if(mode==="speed"){
+
+  game.clock=setInterval(()=>{
+
+   if(!game.active||game.token!==token)return;
+
+   game.seconds--;
+
+   $("timer").textContent=game.seconds+"s";
+
+   $("gameBar").style.width=(60-game.seconds)/60*100+"%";
+
+   if(game.seconds<=0)finish();
+
+  },1000);
+
+ }
+
+}
+
+function nextQuestion(){
+
+ if(!game.active)return;
+
+ if(game.round>=game.total){finish();return}
+
+ game.round++;
+
+ game.locked=false;
+
+ $("round").textContent=game.mode==="speed"
+
+  ?"#"+game.round:game.round+"/"+game.total;
+
+ $("hearts").textContent=game.hearts;
+
+ $("streak").textContent=game.streak;
+
+ $("gameBar").style.width=game.mode==="speed"
+
+  ?(60-game.seconds)/60*100+"%"
+
+  :(game.round-1)/game.total*100+"%";
+
+ $("feedback").textContent="";
+
+ $("question").textContent=makeQuestion();
+
+ $("answers").innerHTML="";
+
+ optionsFor(game.answer).forEach((value)=>{
+
+  const btn=document.createElement("button");
+
+  btn.className="answer";
+
+  btn.textContent=value;
+
+  btn.onclick=()=>answerQuestion(value,btn);
+
+  $("answers").appendChild(btn);
+
+ });
+
+}
+
+function answerQuestion(value,btn){
+
+ if(!game.active||game.locked)return;
+
+ game.locked=true;
+
+ const token=game.token;
+
+ if(value===game.answer){
+
+  game.correct++;
+
+  game.streak++;
+
+  data.correct++;
+
+  data.best=Math.max(data.best,game.streak);
+
+  data.coins+=10;
+
+  data.xp+=(10+Math.min(game.streak,10))*
+
+   (data.owned.includes("boost")?2:1);
+
+  checkDaily();
+
+  if(data.dailyCount<10){
+
+   data.dailyCount++;
+
+   if(data.dailyCount===10&&!data.dailyClaimed){
+
+    data.coins+=100;
+
+    data.dailyClaimed=true;
+
+   }
+
+  }
+
+  btn.classList.add("correct");
+
+  $("feedback").textContent="✨ Excellent! +10 coins";
+
+  $("feedback").style.color="#22bc91";
+
+ }else{
+
+  game.streak=0;
+
+  btn.classList.add("wrong");
+
+  if(game.shield>0){
+
+   game.shield--;
+
+   $("feedback").textContent="🛡️ Shield saved you!";
+
+  }else{
+
+   game.hearts--;
+
+   $("feedback").textContent="Correct answer: "+game.answer;
+
+  }
+
+  $("feedback").style.color="var(--accent)";
+
+  document.querySelectorAll(".answer").forEach(b=>{
+
+   if(Number(b.textContent)===game.answer)b.classList.add("correct");
+
+  });
+
+ }
+
+ $("hearts").textContent=game.hearts;
+
+ $("streak").textContent=game.streak;
+
+ save();
+
+ setTimeout(()=>{
+
+  if(!game.active||game.token!==token)return;
+
+  if(game.hearts<=0)finish();
+
+  else nextQuestion();
+
+ },700);
+
+}
+
+function finish(){
+
+ if(!game.active)return;
+
+ game.active=false;
+ window.TahirRanks.report(game.correct);
+ clearInterval(game.clock);
+
+ data.games++;
+
+ const bonus=game.correct*5;
+
+ data.coins+=bonus;
+
+ if(game.mode==="speed"){
+
+  data.speedBest=Math.max(data.speedBest,game.correct);
+
+ }
+
+ save();
+
+ $("question").textContent="🏆 Game Complete!";
+
+ $("answers").innerHTML="";
+
+ $("feedback").textContent=
+
+  `${game.correct} correct! +${bonus} bonus coins`;
+
+ $("gameBar").style.width="100%";
+
+ const btn=document.createElement("button");
+
+ btn.className="primary";
+
+ btn.textContent="🔄 Play Again";
+
+ btn.onclick=()=>start(game.mode);
+
+ $("answers").appendChild(btn);
+
+}
+
+let flashResult=0;
+
+function newFlash(){
+
+ const a=Number($("tableSelect").value);
+
+ const b=rand(1,12);
+
+ flashResult=a*b;
+
+ $("flashQuestion").textContent=a+" × "+b;
+
+ $("flashAnswer").textContent="?";
+
+}
+
+function revealFlash(){
+
+ $("flashAnswer").textContent=flashResult;
+
+}
+
+function renderShop(){
+
+ $("shopGrid").innerHTML=shopItems.map(([id,emoji,name,price])=>{
+
+  const owned=data.owned.includes(id);
+
+  return `<div class="card">
+
+   <div class="symbol">${emoji}</div>
+
+   <h3>${name}</h3>
+
+   <p>Cost: ${price} coins</p>
+
+   <button class="smallbtn" ${owned?"disabled":""}
+
+    onclick="buy('${id}')">
+
+    ${owned?"✓ Owned":"Buy"}
+
+   </button>
+
+  </div>`;
+
+ }).join("");
+
+}
+
+function buy(id){
+
+ const item=shopItems.find(x=>x[0]===id);
+
+ if(!item||data.owned.includes(id))return;
+
+ if(data.coins<item[3]){
+
+  $("shopNotice").textContent="Not enough coins yet!";
+
+  return;
+
+ }
+
+ data.coins-=item[3];
+
+ data.owned.push(id);
+
+ save();
+
+ $("shopNotice").textContent="🎉 Purchased "+item[2]+"!";
+
+}
+
+function renderAwards(){
+
+ const awards=[
+
+  ["🌟","First Answer",data.correct>=1],
+
+  ["🧠","50 Correct",data.correct>=50],
+
+  ["🔥","10 Streak",data.best>=10],
+
+  ["🎮","10 Games",data.games>=10],
+
+  ["⚡","Speed Master",data.speedBest>=15],
+
+  ["💎","Level 10",data.xp>=1800],
+
+  ["🚀","1000 Correct",data.correct>=1000],
+
+  ["👑","Royal Collector",data.owned.includes("crown")]
+
+ ];
+
+ $("awardGrid").innerHTML=awards.map(([emoji,title,unlocked])=>`
+
+  <div class="card center">
+
+   <div style="font-size:48px">${unlocked?emoji:"🔒"}</div>
+
+   <h3>${title}</h3>
+
+   <p>${unlocked?"Unlocked!":"Keep playing!"}</p>
+
+  </div>
+
+ `).join("");
+
+}
+
+function resetProgress(){
+
+ if(!confirm("Reset all coins, XP and game progress?"))return;
+
+ const name=data.name;
+
+ const avatar=data.avatar;
+
+ const theme=data.theme;
+
+ data={...defaults,name,avatar,theme,owned:[]};
+
+ save();
+
+ show("home");
+
+}
+
+renderModes();
+
+applyTheme(data.theme);
+
+newFlash();
+
+show("home");
+
+</script>
+
+</body>
+
+</html>
+
+

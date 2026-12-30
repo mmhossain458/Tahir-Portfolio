@@ -38,8 +38,6 @@ if [ "$healthy" -ne 1 ]; then
 fi
 curl -fsS http://127.0.0.1:18480/api/health
 echo
-curl -fsS http://127.0.0.1:18480/api/leaderboard/land-it-or-die
-echo
 if command -v python3 >/dev/null; then
   python3 deploy/verify-stage.py
 else

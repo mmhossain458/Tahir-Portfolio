@@ -17,6 +17,6 @@ ssh "$HOST" 'umask 077; mkdir -p /srv/tahir-fullstack-stage'
 scp "$work/stage.tar.gz" "$HOST:/srv/tahir-fullstack-stage/stage.tar.gz"
 ssh -t "$HOST" 'cd /srv/tahir-fullstack-stage && tar -xzf stage.tar.gz && rm stage.tar.gz && bash deploy/install-stage.sh'
 echo
-echo 'Keep this Terminal open. Open http://localhost:18480 in your Mac browser.'
+echo 'Keep this Terminal open. Open http://127.0.0.1:18480 in your Mac browser.'
 echo 'Press Control+C in Terminal when finished viewing staging.'
 ssh -N -L 18480:127.0.0.1:18480 "$HOST"

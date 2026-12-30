@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/games/leaderboard-client.js" data-game="castle-tower-fight" data-metric="enemies defeated in a non-admin run"></script>
+<meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=d9bb11da-f4a3-4e0e-a4f4-ab0b9d501e0e
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Castle Tower Fight — 2D Kingdom Wars</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;800&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#fff;font-family:Inter,Arial;overflow:hidden}canvas{display:block;width:100vw;height:100vh;background:#9bc47a}
+#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:12px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.logo{font:900 clamp(16px,3vw,26px) Cinzel,serif;text-shadow:0 3px 7px #182019;letter-spacing:1px}.stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.stat{background:#101b2beF;border:1px solid #ffffff30;padding:8px 11px;border-radius:11px;font-size:12px;font-weight:800;box-shadow:0 4px 15px #0004}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:8px}.objective{background:#101b2beF;border:1px solid #ffffff30;border-radius:11px;padding:9px 12px;font-size:11px;line-height:1.55;max-width:250px}.actions{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+button{cursor:pointer;border:1px solid #ffffff38;border-radius:10px;padding:10px 13px;color:#fff;background:linear-gradient(#395879,#20334a);font-weight:800;font-size:12px;box-shadow:0 4px 12px #0005}button:hover{filter:brightness(1.2)}button.gold{background:linear-gradient(#f4ca69,#b47727);color:#271806}button.red{background:linear-gradient(#bd5353,#752e36)}button:disabled{opacity:.4;cursor:not-allowed}
+#toast{position:fixed;top:85px;left:50%;transform:translateX(-50%);background:#142238ed;border:1px solid #ffffff45;border-radius:12px;padding:11px 16px;opacity:0;transition:.2s;z-index:15;pointer-events:none;text-align:center;font-size:13px}
+.overlay{position:fixed;inset:0;background:#07101dcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20;backdrop-filter:blur(6px)}
+.panel{width:min(620px,100%);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#2b4561,#101a2b);border:1px solid #ffffff40;border-radius:18px;padding:20px;box-shadow:0 25px 90px #000b}
+.panel h2{font:900 24px Cinzel,serif;margin:0 0 6px}.muted{color:#bdcde0;font-size:12px;line-height:1.5}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}.unit{background:#ffffff0d;border:1px solid #ffffff25;border-radius:13px;padding:12px;text-align:center}.unit .emoji{font-size:30px}.unit strong{display:block;margin:6px 0}.unit p{font-size:11px;color:#c3d0df;min-height:32px}.unit button{width:100%;padding:9px 4px}.row{display:flex;align-items:center;gap:8px;margin:11px 0}.row label{flex:1;font-size:13px}.row input{width:130px;padding:9px;background:#0b1420;color:#fff;border:1px solid #ffffff40;border-radius:8px}
+#start{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#587d65,#142538 75%,#080e17)}
+.startbox{max-width:620px}.startbox h1{font:900 clamp(38px,8vw,68px) Cinzel,serif;line-height:1.04;margin:0 0 10px;text-shadow:0 7px 24px #000}.startbox p{color:#d5e3d7;line-height:1.65;font-size:14px}.startbox button{font-size:15px;padding:14px 24px;margin-top:8px}
+.progress{height:9px;background:#101720;border:1px solid #ffffff40;border-radius:10px;overflow:hidden;margin-top:5px}.progress span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#79e06e,#d4ec70)}
+#castleBars{position:fixed;left:50%;top:74px;transform:translateX(-50%);width:min(340px,55vw);pointer-events:none;text-align:center;font-size:10px;font-weight:800;text-shadow:0 1px 4px #000}
+@media(max-width:600px){#ui{padding:7px}.stat{font-size:10px;padding:6px 7px}.objective{display:none}.actions button{font-size:10px;padding:8px}.cards{grid-template-columns:1fr 1fr}.panel{padding:15px}.logo{font-size:15px}}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="start"><div class="startbox"><h1>CASTLE<br>TOWER FIGHT</h1><p>Build your army of archers, warriors and witches. March across the battlefield, defeat enemy troops, and destroy the enemy castle to conquer each wave.</p><p>🏹 Archer · ⚔️ Warrior · 🧙 Witch</p><button class="gold" id="play">START KINGDOM WAR</button></div></div>\n<div id="castleBars"><div>ENEMY CASTLE</div><div class="progress"><span id="enemyBar"></span></div></div>
+<div id="ui"><div class="top"><div class="logo">⚔ CASTLE TOWER FIGHT</div><div class="stats"><div class="stat">❤️ CASTLE <span id="hp">100</span></div><div class="stat">🪙 <span id="coins">300</span></div><div class="stat">🌊 WAVE <span id="wave">1</span></div><div class="stat">☠ KILLS <span id="kills">0</span></div></div></div>
+<div class="bottom"><div class="objective">🎯 **OBJECTIVE:** Destroy the enemy castle to win the wave!<br>Recruit troops to march, fight and break through.</div><div class="actions"><button class="gold" id="armyBtn">⚔ RECRUIT ARMY</button><button id="adminBtn">⚙ ADMIN</button><button id="pauseBtn">Ⅱ PAUSE</button></div></div></div>
+<div id="toast"></div>
+<div class="overlay" id="army"><div class="panel"><h2>⚔ Recruit Your Army</h2><div class="muted">Your troops automatically march right, attack enemies, and damage the enemy castle.</div><div class="cards">
+<div class="unit"><div class="emoji">🏹</div><strong>Archer</strong><p>Long-range arrows. Attacks from behind your frontline.</p><button data-unit="archer" class="gold">Recruit · 60</button></div>
+<div class="unit"><div class="emoji">⚔️</div><strong>Warrior</strong><p>Strong melee fighter with high health and damage.</p><button data-unit="warrior" class="gold">Recruit · 80</button></div>
+<div class="unit"><div class="emoji">🧙</div><strong>Witch</strong><p>Magic bolts hit enemies and the enemy castle.</p><button data-unit="witch" class="gold">Recruit · 120</button></div>
+</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px"><span class="muted">Army size: <b id="armyCount">0</b></span><button data-close="army">CLOSE</button></div></div></div>
+<div class="overlay" id="admin"><div class="panel"><h2>🔐 Kingdom Admin</h2><div class="muted">Unlock controls for this game session.</div><div id="loginArea"><div class="row"><label>Admin password</label><input id="pass" type="password" placeholder="Password"></div><button class="gold" id="login">UNLOCK ADMIN</button></div>
+<div id="adminControls" style="display:none"><div class="row"><label>Set coins</label><input id="setCoins" type="number" value="1000"></div><div class="row"><label>Set your castle HP</label><input id="setHp" type="number" value="100"></div><div class="row"><label>Set enemy castle HP</label><input id="setEnemyHp" type="number" value="1000"></div><div class="row"><label>Set wave</label><input id="setWave" type="number" value="1"></div><div class="row"><label>Enemy strength</label><input id="strength" type="range" min=".5" max="3" step=".1" value="1"><b id="strengthVal">1×</b></div><div class="row"><button id="apply" class="gold">APPLY SETTINGS</button><button id="clear" class="red">CLEAR ENEMIES</button></div><div class="row"><button id="god">GOD MODE: OFF</button><button id="spawn">SPAWN ENEMY</button></div></div><div style="text-align:right;margin-top:14px"><button data-close="admin">CLOSE</button></div></div></div>
+<div class="overlay" id="paused"><div class="panel" style="text-align:center"><h2>⏸ Battle Paused</h2><button class="gold" id="resume">RESUME</button></div></div>
+<div class="overlay" id="result"><div class="panel" style="text-align:center"><h2 id="resultTitle">🏆 VICTORY!</h2><p class="muted" id="resultText"></p><button class="gold" id="next">NEXT WAVE</button><button id="again">RESTART GAME</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=0,H=0,D=1;
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);
+let coins=300,wave=1,kills=0,ownHP=100,enemyHP=1000,enemyMax=1000,units=[],enemies=[],shots=[],particles=[],paused=true,started=false,gameEnded=false,god=false,strength=1,spawnClock=0,spawned=0,waveEnemies=5,castleHitClock=0,last=0,worldX=0;
+const prices={archer:60,warrior:80,witch:120};
+function toast(t){let e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.opacity=0,1800)}
+function hud(){$('coins').textContent=coins;$('wave').textContent=wave;$('kills').textContent=kills;$('hp').textContent=Math.max(0,Math.ceil(ownHP));$('enemyBar').style.width=Math.max(0,enemyHP/enemyMax*100)+'%';$('armyCount').textContent=units.length}
+function open(id){$(id).style.display='flex'}function close(id){$(id).style.display='none'}
+function recruit(type){let cost=prices[type];if(coins<cost){toast('Not enough coins!');return}coins-=cost;let stats={archer:{hp:70,damage:12,range:220,rate:1.3,speed:38,color:'#5c9fce',emoji:'🏹'},warrior:{hp:180,damage:27,range:35,rate:.85,speed:48,color:'#d2a44d',emoji:'⚔️'},witch:{hp:95,damage:38,range:185,rate:1.7,speed:31,color:'#a879d6',emoji:'🧙'}}[type];units.push({type,x:120+Math.random()*22,y:groundY()+Math.random()*70-35,...stats,maxhp:stats.hp,attack:Math.random()*.5,hit:0});hud();toast(stats.emoji+' '+type.toUpperCase()+' recruited!')}
+function groundY(){return H*.68}
+function spawnEnemy(boss=false){let types=['raider','guard','brute'];let type=boss?'boss':types[Math.floor(Math.random()*types.length)];let s={raider:{hp:65,damage:12,speed:30,range:34,rate:1.1,emoji:'👹',color:'#b84c43'},guard:{hp:110,damage:18,speed:23,range:36,rate:1.3,emoji:'🛡️',color:'#8b4e42'},brute:{hp:210,damage:32,speed:15,range:43,rate:1.6,emoji:'👺',color:'#70433f'},boss:{hp:550,damage:40,speed:12,range:48,rate:1.2,emoji:'👹',color:'#6e3d86'}}[type];enemies.push({type,x:W-135-Math.random()*35,y:groundY()+Math.random()*80-40,...s,maxhp:s.hp,hp:s.hp,attack:Math.random(),hit:0,scale:boss?1.45:1});}
+function bolt(x,y,targetX,targetY,side,damage,kind){shots.push({x,y,tx:targetX,ty:targetY,speed:kind==='magic'?330:440,side,damage,kind,life:2})}
+function hurt(target,dmg){target.hp-=dmg;target.hit=.12;if(target.hp<=0){if(target===enemyCastle){win();return}if(target.team==='enemy'){enemies=enemies.filter(e=>e!==target);kills++;coins+=target.type==='boss'?100:20;hud()}else units=units.filter(u=>u!==target)}}
+let enemyCastle={x:0}; // initialized after canvas size
+function win(){if(!window.tahirAdminUsed)window.TahirRanks.report(kills);gameEnded=true;paused=true;enemyHP=0;hud();$('resultTitle').textContent='🏆 ENEMY CASTLE DESTROYED!';$('resultText').textContent=`Wave ${wave} conquered! You defeated ${kills} enemies. Your army earned a victory bonus.`;$('next').style.display='inline-block';$('again').style.display='inline-block';open('result')}
+function lose(){if(!window.tahirAdminUsed)window.TahirRanks.report(kills);gameEnded=true;paused=true;$('resultTitle').textContent='💔 YOUR CASTLE FELL';$('resultText').textContent=`You reached wave ${wave} and defeated ${kills} enemies. Recruit a stronger army and try again.`;$('next').style.display='none';$('again').style.display='inline-block';open('result')}
+function startNext(){wave++;coins+=100+wave*20;enemyMax=1000+wave*260;enemyHP=enemyMax;ownHP=Math.min(100,ownHP+20);enemies=[];shots=[];spawned=0;waveEnemies=5+wave*2;gameEnded=false;paused=false;close('result');hud();toast('Wave '+wave+' — enemy castle reinforced!')}
+function drawCastle(x,y,enemy=false){let s=enemy?-1:1;ctx.save();ctx.translate(x,y);ctx.fillStyle=enemy?'#8c4542':'#87949a';ctx.fillRect(-55,-145,110,155);ctx.fillStyle=enemy?'#5c2d34':'#4a5966';ctx.fillRect(-66,-158,132,20);for(let i=-2;i<=2;i++)ctx.fillRect(i*25-7,-174,14,20);ctx.fillStyle=enemy?'#4b252d':'#35404a';ctx.fillRect(-19,-65,38,75);ctx.fillStyle='#d5b56a';ctx.fillRect(-3,-65,6,75);for(let i of [-42,42]){ctx.fillStyle=enemy?'#a55a50':'#a5afb2';ctx.fillRect(i-16,-190,32,65);ctx.fillStyle=enemy?'#5b2932':'#536270';ctx.beginPath();ctx.moveTo(i-19,-190);ctx.lineTo(i,-220);ctx.lineTo(i+19,-190);ctx.fill()}ctx.fillStyle=enemy?'#e8a65c':'#e7c66f';ctx.fillRect(-6,-220,12,28);ctx.beginPath();ctx.moveTo(6,-219);ctx.lineTo(45,-209);ctx.lineTo(6,-199);ctx.fillStyle=enemy?'#d85a50':'#457fc0';ctx.fill();ctx.restore()}
+function drawBackground(){let gy=groundY();let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#83b6d5');sky.addColorStop(.65,'#c9dfb4');sky.addColorStop(1,'#718d55');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // distant hills
+ for(let i=0;i<7;i++){let x=((i*210-worldX*.12)%(W+250)+W+250)%(W+250)-100;ctx.fillStyle=i%2?'#71986a':'#628a64';ctx.beginPath();ctx.arc(x,gy-100,140,Math.PI,0);ctx.fill()}
+ ctx.fillStyle='#b7a57b';ctx.fillRect(0,gy-15,W,H-gy+15);ctx.fillStyle='#c9b58b';ctx.fillRect(0,gy-15,W,13);
+ for(let i=0;i<18;i++){let x=((i*95-worldX*.6)%(W+100)+W+100)%(W+100);ctx.fillStyle='#8e7e60';ctx.beginPath();ctx.ellipse(x,gy+28+(i%3)*18,22,4,.1,0,Math.PI*2);ctx.fill()}
+ // little trees
+ for(let i=0;i<12;i++){let x=((i*150-worldX*.25)%(W+100)+W+100)%(W+100);ctx.fillStyle='#684b35';ctx.fillRect(x,gy-120,9,75);ctx.fillStyle='#3f744a';ctx.beginPath();ctx.arc(x+4,gy-130,29,0,Math.PI*2);ctx.fill()}
+}
+function drawBar(x,y,w,pct,color){ctx.fillStyle='#27252a';ctx.fillRect(x-w/2,y,w,6);ctx.fillStyle=color;ctx.fillRect(x-w/2,y,w*Math.max(0,pct),6)}
+function drawTroop(o,enemy=false){let x=o.x,y=o.y;ctx.save();ctx.translate(x,y);if(enemy)ctx.scale(-1,1);ctx.globalAlpha=1;ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,5,19,6,0,0,Math.PI*2);ctx.fill();
+ let col=o.color;ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(-11,-39,22,30,7);ctx.fill();ctx.fillStyle='#e2b48d';ctx.beginPath();ctx.arc(0,-47,10,0,Math.PI*2);ctx.fill();ctx.fillStyle=enemy?'#50302b':'#e1c16e';ctx.beginPath();ctx.moveTo(-12,-50);ctx.lineTo(0,-65);ctx.lineTo(12,-50);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#493b35';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-6,-10);ctx.lineTo(-8,0);ctx.moveTo(6,-10);ctx.lineTo(8,0);ctx.stroke();
+ if(o.type==='archer'||o.type==='raider'){ctx.strokeStyle='#60462c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(16,-28,10,-1.3,1.3);ctx.stroke();ctx.strokeStyle='#eee1c3';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(16,-38);ctx.lineTo(16,-18);ctx.stroke()}
+ else if(o.type==='witch'||o.type==='boss'){ctx.fillStyle='#5b2f89';ctx.beginPath();ctx.moveTo(-14,-40);ctx.lineTo(0,-70);ctx.lineTo(15,-40);ctx.fill();ctx.fillStyle='#c18dff';ctx.beginPath();ctx.arc(14,-28,4,0,7);ctx.fill()}
+ else{ctx.strokeStyle='#d6d8d8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(13,-42);ctx.lineTo(24,-62);ctx.stroke()}
+ ctx.restore();drawBar(x,y-76,34,o.hp/o.maxhp,enemy?'#ef6258':'#73db77')}
+function update(dt){if(paused||!started||gameEnded)return;
+ spawnClock-=dt;if(spawned<waveEnemies&&spawnClock<=0){spawnEnemy();spawned++;spawnClock=Math.max(.65,2.4-wave*.08)}
+ let all=[...units.map(u=>({...u,team:'ally'})),...enemies.map(e=>({...e,team:'enemy'}))];
+ for(let u of units){u.attack-=dt;u.hit=Math.max(0,u.hit-dt);let target=enemies.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0];if(target){let dist=target.x-u.x;let range=u.range;if(dist>range){u.x+=u.speed*dt;if(u.type==='warrior')u.x=Math.min(u.x,target.x-range*.65)}else if(u.attack<=0){bolt(u.x+12,u.y-35,target.x,target.y-38,'ally',u.damage,u.type==='witch'?'magic':'arrow');u.attack=u.rate}}
+ else if(u.x< W-145){u.x+=u.speed*dt*.75}else if(u.attack<=0){enemyHP-=u.damage*1.3;u.attack=u.rate;hud();if(enemyHP<=0){win();return}}}
+ for(let e of enemies){e.attack-=dt;e.hit=Math.max(0,e.hit-dt);let target=units.filter(u=>u.hp>0).sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x))[0];if(target){let dist=e.x-target.x;if(dist>e.range){e.x-=e.speed*strength*dt}else if(e.attack<=0){target.hp-=e.damage*strength;target.hit=.1;e.attack=e.rate;if(target.hp<=0)units=units.filter(u=>u!==target)}}else if(e.x>145){e.x-=e.speed*strength*dt}else if(e.attack<=0){if(!god)ownHP-=e.damage*strength;e.attack=e.rate;hud();if(ownHP<=0){ownHP=0;lose();return}}}
+ for(let s of [...shots]){let dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy),step=s.speed*dt;if(d<step+5){if(s.side==='ally'){let target=enemies.find(e=>Math.abs(e.x-s.tx)<30&&Math.abs(e.y-s.ty)<45);if(target){target.hp-=s.damage;target.hit=.1;if(target.hp<=0){enemies=enemies.filter(e=>e!==target);kills++;coins+=target.type==='boss'?100:20;hud()}}else if(s.tx>W-160){enemyHP-=s.damage*1.5;hud();if(enemyHP<=0){win();return}}}else if(s.side==='enemy'){let target=units.find(u=>Math.abs(u.x-s.tx)<28&&Math.abs(u.y-s.ty)<45);if(target){target.hp-=s.damage;if(target.hp<=0)units=units.filter(u=>u!==target)}}shots.splice(shots.indexOf(s),1)}else{s.x+=dx/d*step;s.y+=dy/d*step;s.life-=dt;if(s.life<=0)shots.splice(shots.indexOf(s),1)}}
+ if(spawned>=waveEnemies&&enemies.length===0&&units.length===0){ // give player a chance to finish with new recruits; do not auto-complete
+ }
+ worldX+=dt*8;hud();
+}
+function draw(){drawBackground();let gy=groundY(); // lane line
+ ctx.strokeStyle='#e7d7b5';ctx.setLineDash([8,12]);ctx.beginPath();ctx.moveTo(0,gy+65);ctx.lineTo(W,gy+65);ctx.stroke();ctx.setLineDash([]);
+ drawCastle(70,gy+7,false);drawCastle(W-70,gy+7,true);
+ // castle labels and health
+ ctx.font='bold 11px Inter';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('YOUR KINGDOM',70,gy-225);ctx.fillText('ENEMY KINGDOM',W-70,gy-225);
+ drawBar(70,gy-213,105,ownHP/100,'#65d36e');drawBar(W-70,gy-213,105,enemyHP/enemyMax,'#f06b5f');
+ // troops sorted by y for simple depth
+ let objects=[...units.map(o=>({o,e:false})),...enemies.map(o=>({o,e:true}))].sort((a,b)=>a.o.y-b.o.y);for(let a of objects)drawTroop(a.o,a.e);
+ for(let s of shots){ctx.save();ctx.translate(s.x,s.y);if(s.kind==='magic'){ctx.shadowBlur=16;ctx.shadowColor='#c58cff';ctx.fillStyle='#c58cff';ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill()}else{ctx.strokeStyle=s.side==='ally'?'#f4df9a':'#ff796b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(8,0);ctx.stroke();ctx.fillStyle='#fff1c5';ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(2,-4);ctx.lineTo(2,4);ctx.fill()}ctx.restore()}
+ // particles
+ for(let p of particles){ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1}
+ if(paused&&started&&!gameEnded){ctx.fillStyle='#111a';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 26px Inter';ctx.fillText('BATTLE PAUSED',W/2,H/2)}
+}
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+$('armyBtn').onclick=()=>{if(started&&!paused&&!gameEnded)open('army')};
+document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>recruit(b.dataset.unit));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.dataset.close));
+$('play').onclick=()=>{started=true;paused=false;$('start').style.display='none';toast('Recruit troops and destroy the enemy castle!')};
+$('pauseBtn').onclick=()=>{if(!started||gameEnded)return;paused=true;open('paused')};$('resume').onclick=()=>{paused=false;close('paused')};
+$('adminBtn').onclick=()=>open('admin');$('login').onclick=()=>{if($('pass').value==='7676'){$('loginArea').style.display='none';$('adminControls').style.display='block';toast('Admin unlocked')}else toast('Wrong password')};
+$('strength').oninput=e=>$('strengthVal').textContent=Number(e.target.value).toFixed(1)+'×';
+$('apply').onclick=()=>{window.tahirAdminUsed=true;coins=Math.max(0,+$('setCoins').value||0);ownHP=Math.max(1,+$('setHp').value||1);enemyHP=Math.max(1,+$('setEnemyHp').value||1);enemyMax=enemyHP;wave=Math.max(1,+$('setWave').value||1);strength=+$('strength').value;hud();toast('Admin settings applied')};
+$('clear').onclick=()=>{window.tahirAdminUsed=true;enemies=[];spawned=waveEnemies;toast('Enemy troops cleared')};
+$('god').onclick=()=>{window.tahirAdminUsed=true;god=!god;$('god').textContent='GOD MODE: '+(god?'ON':'OFF')};
+$('spawn').onclick=()=>{window.tahirAdminUsed=true;spawnEnemy(true)};
+$('next').onclick=startNext;$('again').onclick=()=>location.reload();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(b.dataset.close));
+enemyCastle.x=W-70;hud();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

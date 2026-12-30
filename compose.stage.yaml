@@ -18,6 +18,9 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:18480}
     depends_on:
       db:
         condition: service_healthy

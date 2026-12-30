@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/games/leaderboard-client.js" data-game="neon-rainbow-clock" data-metric="completed countdowns in one session"></script>
+<meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=5cfc5dc8-5541-4223-b5ac-37496b1b0b76
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta property="og:image" content="https://neon-rainbow-clock.netlify.app/.netlify/og-image/9c9470858b697828ccca282cfa9177a3.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Rainbow Clock - Ultimate Edition</title>
+<meta name="description" content="Your neon time dashboard for Dhaka, Bangladesh, with a rainbow clock, stopwatch, countdown timer, alarms, and twelve customizable themes.">
+<meta property="og:site_name" content="Neon Rainbow Clock">
+<meta property="og:title" content="Neon Rainbow Clock - Ultimate Edition">
+<meta property="og:description" content="Your neon time dashboard for Dhaka, Bangladesh, with a rainbow clock, stopwatch, countdown timer, alarms, and twelve customizable themes.">
+<meta name="theme-color" content="#050817">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<main class="dashboard">
+  <div class="header"><div class="brand">✦ NEON OS</div><div class="status"><span class="live-dot"></span>SYSTEM ONLINE</div></div>
+  <h1>🌈 NEON RAINBOW</h1>
+  <div class="location">📍 DHAKA, BANGLADESH • UTC+6</div>
+  <div class="clock-frame"><div class="clock-content"><div id="clock">00:00:00</div><div id="ampm">AM</div></div></div>
+  <div id="date">Loading...</div>
+  <div class="toolbar">
+    <button onclick="toggleFullscreen()">⛶ FULLSCREEN</button>
+    <button onclick="toggleSound()" id="soundButton">🔊 SOUND ON</button>
+    <button onclick="showTab('themes')">🎨 THEMES</button>
+  </div>
+  <nav class="nav" aria-label="Clock tools">
+    <button class="active" data-tab="home" onclick="showTab('home')" aria-pressed="true">🏠 CLOCK</button>
+    <button data-tab="stopwatch" onclick="showTab('stopwatch')" aria-pressed="false">⏱ STOPWATCH</button>
+    <button data-tab="timer" onclick="showTab('timer')" aria-pressed="false">⌛ TIMER</button>
+    <button data-tab="alarms" onclick="showTab('alarms')" aria-pressed="false">🔔 ALARMS</button>
+    <button data-tab="themes" onclick="showTab('themes')" aria-pressed="false">🎨 THEMES</button>
+    <button data-tab="settings" onclick="showTab('settings')" aria-pressed="false">⚙ SETTINGS</button>
+  </nav>
+  <section class="section" id="stopwatch" aria-labelledby="stopwatchTitle">
+    <h2 id="stopwatchTitle">⏱ STOPWATCH</h2><div class="big-number" id="stopwatchDisplay">00:00.00</div>
+    <div class="controls"><button class="primary" onclick="startStopwatch()">▶ START</button><button onclick="pauseStopwatch()">⏸ PAUSE</button><button onclick="lapStopwatch()">🏁 LAP</button><button class="danger" onclick="resetStopwatch()">↻ RESET</button></div>
+    <h3>Lap times</h3><div id="laps"></div>
+  </section>
+  <section class="section" id="timer" aria-labelledby="timerTitle">
+    <h2 id="timerTitle">⌛ COUNTDOWN TIMER</h2><div class="big-number" id="timerDisplay">05:00</div>
+    <div class="row-fields">
+      <div class="field"><label for="timerHours">HOURS</label><input id="timerHours" type="number" min="0" max="99" value="0"></div>
+      <div class="field"><label for="timerMinutes">MINUTES</label><input id="timerMinutes" type="number" min="0" max="59" value="5"></div>
+      <div class="field"><label for="timerSeconds">SECONDS</label><input id="timerSeconds" type="number" min="0" max="59" value="0"></div>
+    </div>
+    <div class="controls"><button class="primary" onclick="startTimer()">▶ START</button><button onclick="pauseTimer()">⏸ PAUSE</button><button class="danger" onclick="resetTimer()">↻ RESET</button></div>
+    <p class="hint centered">The countdown plays an alert when it reaches zero.</p>
+  </section>
+  <section class="section" id="alarms" aria-labelledby="alarmsTitle">
+    <h2 id="alarmsTitle">🔔 ALARM STUDIO</h2>
+    <div class="row-fields"><div class="field"><label for="alarmTime">ALARM TIME (DHAKA)</label><input type="time" id="alarmTime"></div><div class="field"><label for="alarmName">ALARM NAME</label><input id="alarmName" placeholder="Wake up!" maxlength="120"></div></div>
+    <div class="controls"><button class="primary" onclick="addAlarm()">＋ ADD ALARM</button></div><div id="alarmList"></div>
+    <p class="hint">Keep this browser tab open for alarms to be checked. Browser notification permission is optional.</p>
+  </section>
+  <section class="section" id="themes" aria-labelledby="themesTitle">
+    <h2 id="themesTitle">🎨 THEME STUDIO</h2><div class="theme-grid" id="themeGrid"></div><h3>Custom accent color</h3>
+    <div class="row-fields"><div class="field"><label for="customColor">CHOOSE YOUR COLOR</label><input type="color" id="customColor" value="#00eaff"></div></div>
+    <div class="controls"><button class="primary" onclick="applyCustomColor()">APPLY COLOR</button></div>
+  </section>
+  <section class="section" id="settings" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">⚙ SETTINGS</h2>
+    <div class="setting"><label for="format24">24-hour clock</label><input class="switch" type="checkbox" id="format24" onchange="saveSettings()"></div>
+    <div class="setting"><label for="rainbowEnabled">Rainbow clock animation</label><input class="switch" type="checkbox" id="rainbowEnabled" checked onchange="saveSettings()"></div>
+    <div class="setting"><label for="starsEnabled">Star background</label><input class="switch" type="checkbox" id="starsEnabled" checked onchange="saveSettings()"></div>
+    <div class="setting"><label for="soundEnabled">Enable sound effects</label><input class="switch" type="checkbox" id="soundEnabled" checked onchange="saveSettings()"></div>
+    <div class="setting"><label for="secondsEnabled">Show seconds</label><input class="switch" type="checkbox" id="secondsEnabled" checked onchange="saveSettings()"></div>
+    <div class="controls" style="margin-top:20px"><button onclick="resetSettings()">↻ RESET SETTINGS</button><button onclick="notifyPermission()">🔔 NOTIFICATIONS</button></div>
+    <p class="hint">Settings and theme choices are saved in this browser.</p>
+  </section>
+  <div class="footer"><span class="live-dot"></span>NEON OS • ULTIMATE TIME EXPERIENCE • 2026</div>
+</main>
+<div id="message" role="status" aria-live="polite"></div>
+</body>
+</html>
+

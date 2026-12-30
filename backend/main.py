@@ -1,14 +1,16 @@
 """HTTP API: score submissions are client-reported, not anti-cheat verified."""
 import os
+import json
+import re
+import urllib.request
+import urllib.error
 import time
 import threading
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal, Annotated
-from fastapi import FastAPI, HTTPException, Request, Query
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
 
 def connect():
     import psycopg
@@ -21,19 +23,6 @@ async def lifespan(app):
     yield
 
 app = FastAPI(title="Tahir Portfolio API", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=[
-    "https://tahirportfolio.com",
-    "https://landitordie-real-original.netlify.app",
-    "https://blockcraft-original-real.netlify.app",
-], allow_methods=["GET","POST"], allow_headers=["Content-Type"])
-
-Game = Literal["land-it-or-die","blockcraft"]
-Player = Annotated[str, StringConstraints(strip_whitespace=True,min_length=1,max_length=24,pattern=r"^[a-zA-Z0-9 _-]+$")]
-class Score(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    player: Player
-    score: int = Field(ge=0,le=1000000,strict=True)
-
 class Contact(BaseModel):
     model_config = ConfigDict(extra="forbid",str_strip_whitespace=True)
     name: str = Field(min_length=1,max_length=100)
@@ -63,24 +52,44 @@ def health():
     with connect() as conn: conn.execute("SELECT 1")
     return {"status":"ok"}
 
-@app.get("/api/leaderboard/{game}")
-def leaderboard(game: Game, limit_count: int=Query(10,ge=1,le=50,alias="limit")):
-    with connect() as conn:
-        rows=conn.execute("SELECT player,score,created_at FROM scores WHERE game=%s ORDER BY score DESC,created_at,id LIMIT %s",(game,limit_count)).fetchall()
-    return {"game":game,"verified":False,"scores":[{"player":r[0],"score":r[1],"created_at":r[2]} for r in rows]}
-
-@app.post("/api/leaderboard/{game}",status_code=201)
-def record_score(game: Game, score: Score, request: Request):
-    limit(request,"score",10)
-    if game=="land-it-or-die" and score.score>100: raise HTTPException(422,"Landing score must be 0–100")
-    with connect() as conn:
-        row=conn.execute("INSERT INTO scores(game,player,score) VALUES (%s,%s,%s) RETURNING id",(game,score.player,score.score)).fetchone()
-    return {"saved":True,"id":row[0],"verified":False}
+from accounts import router as accounts_router, current, same_origin
+app.include_router(accounts_router)
 
 @app.post("/api/contact",status_code=201)
 def contact(data: Contact, request: Request):
+    same_origin(request)
+    current(request)
     limit(request,"contact",3)
     if data.website: raise HTTPException(400,"Please leave the website field empty.")
     with connect() as conn:
         row=conn.execute("INSERT INTO messages(name,email,subject,message) VALUES (%s,%s,%s,%s) RETURNING id",(data.name,str(data.email),data.subject,data.message)).fetchone()
     return {"saved":True,"id":row[0]}
+
+# Same-origin relay: the visitor's browser never has to navigate to FormSubmit.
+# A fixed destination and schema prevent this from becoming an open mail relay.
+FORMSUBMIT_URL = "https://formsubmit.co/ajax/muhammadtahirhossain@gmail.com"
+
+@app.post("/api/formsubmit")
+def formsubmit(data: Contact, request: Request):
+    same_origin(request)
+    current(request)
+    limit(request,"formsubmit",3)
+    if data.website:
+        raise HTTPException(400,"Please leave the website field empty.")
+    payload={"name":data.name,"email":data.email,"subject":data.subject,"message":data.message,
+             "_subject":"New message from tahirportfolio.com","_template":"table","_captcha":"false","_honey":""}
+    req=urllib.request.Request(FORMSUBMIT_URL,data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type":"application/json","Accept":"application/json","Referer":"https://tahirportfolio.com/"},method="POST")
+    try:
+        with urllib.request.urlopen(req,timeout=10) as response:
+            result=json.loads(response.read(65536))
+    except (OSError,ValueError,urllib.error.URLError):
+        raise HTTPException(502,"FormSubmit did not confirm delivery. Your message may still have arrived.")
+    if not isinstance(result,dict):
+        raise HTTPException(502,"FormSubmit returned an unexpected response.")
+    detail=str(result.get("message",""))
+    if re.search(r"activat(?:e|ion)|confirm your email|verify your email",detail,re.I):
+        raise HTTPException(503,"The portfolio owner must activate FormSubmit for this address.")
+    if str(result.get("success","")).lower() not in ("true","1"):
+        raise HTTPException(502,"FormSubmit did not confirm acceptance.")
+    return {"success":True}
