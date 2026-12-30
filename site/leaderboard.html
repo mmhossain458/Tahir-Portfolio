@@ -1,1 +1,74 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leaderboards | Tahir Portfolio</title><link rel="stylesheet" href="/account.css"><style>main{width:min(100%,820px)}select{font:inherit;background:#130d0a;color:#fff;border:1px solid #ac7549;padding:13px;width:100%;border-radius:10px}table{border-collapse:collapse;width:100%;margin:20px 0;text-align:left}td,th{padding:12px 6px;border-bottom:1px solid #ffffff20;overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}</style></head><body><main><div class="brand">TAHIR / RANKINGS</div><h1>Project leaderboards</h1><p id="who"></p><label for="game">Select a project</label><select id="game"><option value="blockcraft">Blockcraft</option><option value="land-it-or-die">Land It or Die</option><option value="castle-tower-fight">Castle Tower Fight</option><option value="mathnova">MathNova</option><option value="chopper">CHOPPER</option><option value="neon-rainbow-clock">Neon Rainbow Clock</option></select><p id="personal" role="status"></p><table><thead><tr><th>Rank</th><th>Player</th><th>Score</th></tr></thead><tbody id="rows"></tbody></table><small id="metric"></small><button id="refresh">Refresh rankings</button><a href="/" class="action muted">Back to portfolio</a><a href="/profile.html">Player account</a></main><script>const $=x=>document.getElementById(x),metrics=['Natural survival blocks mined in one session','Landing score / 100','Enemies defeated in a non-admin run','Correct answers in a completed round','Rings collected in one flight','Countdowns completed in one session'];async function get(url){const r=await fetch(url,{cache:'no-store'});if(r.status===401)location.replace('/login.html');if(!r.ok)throw Error();return r.json()}let seq=0;async function refresh(){const n=++seq;$('metric').textContent=metrics[$('game').selectedIndex]+' · Client-reported scores.';$('rows').replaceChildren();$('personal').textContent='Loading…';try{const d=await get('/api/leaderboard/'+$('game').value);if(n!==seq)return;$('personal').textContent=d.personal?'Your rank #'+d.personal.rank+' · Best '+d.personal.score:'No score yet. Play to enter the rankings.';for(const row of d.scores){const tr=document.createElement('tr');for(const v of ['#'+row.rank,row.player+(row.you?' (you)':''),row.score]){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('rows').append(tr)}}catch{if(n===seq)$('personal').textContent='Rankings unavailable. Try again.'}}$('game').onchange=refresh;$('refresh').onclick=refresh;get('/api/me').then(m=>$('who').textContent='Signed in as '+m.name).catch(()=>{});refresh();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaderboards | Tahir Portfolio</title><link rel="stylesheet" href="/account.css">
+<style>
+main{width:min(100%,1000px)}select{font:inherit;background:#130d0a;color:#fff;border:1px solid #ac7549;padding:13px;width:100%;border-radius:10px}
+.controls{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}.controls button{margin:0;width:auto}
+#boards{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin:20px 0}
+#boards.single{grid-template-columns:1fr}.board{min-width:0;border:1px solid #ffb65a33;border-radius:16px;padding:17px;background:#130d0a99}
+.board h2{font-size:19px;line-height:1.3;margin:0 0 8px}.board h2 button{display:inline;text-align:left;background:none;color:#ffcb91;padding:0;margin:0;width:auto;font-size:inherit}.board h2 button:hover{text-decoration:underline}
+.board p{margin:8px 0;font-size:14px}.table-scroll{max-height:340px;overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:10px 5px;border-bottom:1px solid #ffffff20;overflow-wrap:anywhere}th{color:#efd0b0;font-size:12px;position:sticky;top:0;background:#1b110d}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}tr.own{background:#ffb65a22;color:#ffcc8d}tr.first td:first-child{color:#ffd071;font-weight:800}.personal{color:#ffce99!important}.pagination{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:10px}.pagination button{font-size:12px;padding:8px 10px;width:auto;margin:0}.pagination span{font-size:12px;color:#d4aa85;text-align:center}.bottom{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.bottom .action{width:auto;margin:0}.muted-text{font-size:13px;color:#cba88c}
+@media(max-width:660px){body{padding:12px}main{padding:18px}#boards{grid-template-columns:1fr}.controls{grid-template-columns:1fr}.controls button{width:100%}}
+</style>
+</head><body><main>
+<div class="brand">TAHIR / RANKINGS</div><h1>Global leaderboards</h1>
+<p>Every player's saved best score is shared across accounts. Guests can view the rankings, but only signed-in players can earn a place.</p>
+<p id="who" role="status">Checking account…</p>
+<div class="controls"><div><label for="game">Select a project</label><select id="game">
+<option value="all">All six projects</option><option value="blockcraft">Blockcraft</option><option value="land-it-or-die">Land It or Die</option><option value="castle-tower-fight">Castle Tower Fight</option><option value="mathnova">MathNova</option><option value="chopper">CHOPPER</option><option value="neon-rainbow-clock">Neon Rainbow Clock</option>
+</select></div><button id="refresh">Refresh rankings</button></div>
+<p id="personal" class="muted-text" role="status">Loading shared rankings…</p>
+<div id="boards"></div>
+<div class="bottom"><a href="/" class="action muted">Back to portfolio</a><a href="/login.html" id="account-link">Sign in to rank</a></div>
+<small style="margin-top:18px">Browse every ranked player, 50 per page. Rankings refresh every 15 seconds while this page is visible. Scores are client-reported, not anti-cheat verified.</small>
+</main><script>
+const $=x=>document.getElementById(x);
+const games=[
+ ['blockcraft','Blockcraft','Natural survival blocks mined in one session'],
+ ['land-it-or-die','Land It or Die','Landing score / 100'],
+ ['castle-tower-fight','Castle Tower Fight','Enemies defeated in a non-admin run'],
+ ['mathnova','MathNova','Correct answers in a completed round'],
+ ['chopper','CHOPPER','Rings collected in one flight'],
+ ['neon-rainbow-clock','Neon Rainbow Clock','Countdowns completed in one session']
+];
+async function get(url){const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Request failed');return r.json()}
+let seq=0,viewer=null;const offsets=Object.fromEntries(games.map(g=>[g[0],0]));
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+function board(game,result){
+ const [key,title,metric]=game;const section=el('section',undefined,'board');const h=el('h2');const titleButton=el('button',title);titleButton.type='button';titleButton.onclick=()=>{$('game').value=key;refresh()};h.append(titleButton);section.append(h,el('small',metric));
+ if(!result){section.append(el('p','Rankings unavailable. Try refreshing.'));return section}
+ if(result.personal)section.append(el('p','Your rank #'+result.personal.rank+' · Best '+result.personal.score,'personal'));
+ if(!result.scores.length&&offsets[key]===0){section.append(el('p','No saved scores in this project yet.'));return section}
+ const wrap=el('div',undefined,'table-scroll'),table=el('table'),head=el('thead'),hr=el('tr'),body=el('tbody');
+ for(const name of ['Rank','Player','Score']){const th=el('th',name);th.scope='col';hr.append(th)}head.append(hr);
+ for(const row of result.scores){const tr=el('tr',undefined,(row.you?'own ':'')+(row.rank===1?'first':''));for(const value of ['#'+row.rank,row.player+(row.you?' (you)':''),row.score])tr.append(el('td',value));body.append(tr)}
+ table.append(head,body);wrap.append(table);section.append(wrap);
+ const page=el('div',undefined,'pagination'),prev=el('button','Previous'),next=el('button','Next'),offset=offsets[key];
+ prev.type=next.type='button';prev.disabled=offset===0;next.disabled=result.next_offset==null;
+ prev.onclick=()=>{offsets[key]=Math.max(0,offset-50);refresh()};next.onclick=()=>{if(result.next_offset!=null){offsets[key]=result.next_offset;refresh()}};
+ page.append(prev,el('span',result.scores.length?'Players '+(offset+1)+'–'+(offset+result.scores.length):'No players on this page'),next);section.append(page);return section
+}
+async function refresh(){
+ const n=++seq;const selected=$('game').value;
+ const list=selected==='all'?games:games.filter(g=>g[0]===selected);
+ $('refresh').disabled=true;
+ const [account,...results]=await Promise.all([get('/api/me').catch(()=>null),...list.map(g=>get('/api/leaderboard/'+g[0]+'?limit=50&offset='+offsets[g[0]]).catch(()=>null))]);
+ if(n!==seq)return;viewer=account;
+ $('who').textContent=viewer?'Signed in as '+viewer.name:'Guest view · All saved player scores are visible.';
+ $('account-link').href=viewer?'/profile.html':'/login.html';
+ $('account-link').textContent=viewer?'Player account':'Sign in to rank';
+ $('boards').classList.toggle('single',selected!=='all');
+ $('boards').replaceChildren(...list.map((g,i)=>board(g,results[i])));
+ const good=results.filter(Boolean);
+ const count=good.reduce((sum,r)=>sum+r.scores.length,0);
+ $('personal').textContent=good.length===0?'Rankings could not load. Try refreshing.':count+' ranked '+(count===1?'entry':'entries')+' on the visible pages across '+good.length+' '+(good.length===1?'project':'projects')+(good.length<list.length?' · Some rankings could not load.':'')+' · Updated '+new Date().toLocaleTimeString();
+ $('refresh').disabled=false;
+}
+$('game').onchange=refresh;$('refresh').onclick=refresh;
+const requested=new URLSearchParams(location.search).get('game');if(games.some(g=>g[0]===requested))$('game').value=requested;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+setInterval(()=>{if(!document.hidden&&!$('refresh').disabled)refresh()},15000);refresh();
+</script></body></html>

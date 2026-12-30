@@ -1,0 +1,3 @@
+# Play in Browser update (existing live Firebase deployment)
+All six projects now have a single Play in Browser link to their existing local ranked game. Each game still has its own leaderboard; the portfolio has the View leaderboard link as before. No authentication, database, game, contact or video files were changed.
+For an existing live Firebase deployment, only site/index.html needs replacing. Back up the current index and copy this index over it in your actual deployment directory. For the standard Nginx Compose setup in /srv/tahir-vf-accounts, the gateway bind-mounts site/ and immediately serves the changed index. Verify the live homepage and all six buttons. Do not replace .env, reconfigure Firebase, or reset PostgreSQL for this UI-only change.

@@ -9,6 +9,7 @@ import threading
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import UUID
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,7 +21,12 @@ def connect():
 async def lifespan(app):
     with connect() as conn:
         conn.execute(Path(__file__).with_name("schema.sql").read_text())
-    yield
+    from formsubmit_queue import start
+    stop,worker=start(connect)
+    try: yield
+    finally:
+        stop.set()
+        worker.join(timeout=2)
 
 app = FastAPI(title="Tahir Portfolio API", lifespan=lifespan)
 class Contact(BaseModel):
@@ -34,9 +40,9 @@ class Contact(BaseModel):
 # Small single-process rate limit. Add a shared limiter for multiple workers.
 visits = defaultdict(deque)
 lock = threading.Lock()
-def limit(request, bucket, max_hits):
+def limit(request, bucket, max_hits, identity=None):
     # Uvicorn trusts proxy headers only from the private Caddy proxy network.
-    key = (bucket, request.client.host if request.client else "unknown")
+    key = (bucket, identity if identity is not None else (request.client.host if request.client else "unknown"))
     now = time.monotonic()
     with lock:
         q = visits[key]
@@ -58,7 +64,6 @@ app.include_router(accounts_router)
 @app.post("/api/contact",status_code=201)
 def contact(data: Contact, request: Request):
     same_origin(request)
-    current(request)
     limit(request,"contact",3)
     if data.website: raise HTTPException(400,"Please leave the website field empty.")
     with connect() as conn:
@@ -72,7 +77,6 @@ FORMSUBMIT_URL = "https://formsubmit.co/ajax/muhammadtahirhossain@gmail.com"
 @app.post("/api/formsubmit")
 def formsubmit(data: Contact, request: Request):
     same_origin(request)
-    current(request)
     limit(request,"formsubmit",3)
     if data.website:
         raise HTTPException(400,"Please leave the website field empty.")
@@ -93,3 +97,30 @@ def formsubmit(data: Contact, request: Request):
     if str(result.get("success","")).lower() not in ("true","1"):
         raise HTTPException(502,"FormSubmit did not confirm acceptance.")
     return {"success":True}
+
+class ContactSubmission(Contact):
+    receipt: UUID
+
+@app.post("/api/contact/submit",status_code=202)
+def queue_contact(data: ContactSubmission, request: Request):
+    same_origin(request)
+    if data.website: raise HTTPException(400,"Please leave the website field empty.")
+    fields=(data.name,data.email,data.subject,data.message)
+    with connect() as conn:
+        row=conn.execute("SELECT name,email,subject,message,state FROM formsubmit_outbox WHERE receipt=%s",(data.receipt,)).fetchone()
+        if row is None:
+            limit(request,"contact-queue",3)
+            conn.execute("""INSERT INTO formsubmit_outbox(receipt,name,email,subject,message)
+                  VALUES(%s,%s,%s,%s,%s) ON CONFLICT(receipt) DO NOTHING""",(data.receipt,*fields))
+            row=conn.execute("SELECT name,email,subject,message,state FROM formsubmit_outbox WHERE receipt=%s",(data.receipt,)).fetchone()
+        if row is None or tuple(row[:4])!=fields:
+            raise HTTPException(409,"Submission reference already used for different content.")
+    return {"saved":True,"receipt":str(data.receipt),"state":row[4]}
+
+@app.get("/api/contact/status/{receipt}")
+def contact_status(receipt:UUID,request:Request):
+    limit(request,"contact-status",60)
+    with connect() as conn:
+        row=conn.execute("SELECT state FROM formsubmit_outbox WHERE receipt=%s",(receipt,)).fetchone()
+    if not row:raise HTTPException(404,"Submission not found.")
+    return {"saved":True,"state":row[0]}

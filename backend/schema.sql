@@ -38,3 +38,39 @@ CREATE TABLE IF NOT EXISTS account_scores (
  PRIMARY KEY(game,user_id)
 );
 CREATE INDEX IF NOT EXISTS account_scores_rank ON account_scores(game,score DESC);
+
+CREATE TABLE IF NOT EXISTS local_accounts (
+ username varchar(24) PRIMARY KEY,
+ user_id bigint UNIQUE NOT NULL REFERENCES portfolio_users(id) ON DELETE CASCADE,
+ salt bytea NOT NULL,
+ password_key bytea NOT NULL
+);
+
+ALTER TABLE local_accounts ADD COLUMN IF NOT EXISTS email_login varchar(254);
+CREATE UNIQUE INDEX IF NOT EXISTS local_accounts_email_login_unique ON local_accounts(email_login) WHERE email_login IS NOT NULL;
+
+-- Existing player names and scores remain valid; new Google accounts must choose a nickname.
+ALTER TABLE portfolio_users ADD COLUMN IF NOT EXISTS nickname_confirmed boolean NOT NULL DEFAULT true;
+
+CREATE TABLE IF NOT EXISTS firebase_accounts (
+ project_id text NOT NULL,
+ firebase_uid text NOT NULL,
+ user_id bigint NOT NULL REFERENCES portfolio_users(id) ON DELETE CASCADE,
+ PRIMARY KEY(project_id,firebase_uid),
+ UNIQUE(project_id,user_id)
+);
+
+-- Durable FormSubmit queue, kept separate from the optional SMTP outbox.
+CREATE TABLE IF NOT EXISTS formsubmit_outbox (
+ receipt uuid PRIMARY KEY,
+ name varchar(100) NOT NULL,
+ email varchar(254) NOT NULL,
+ subject varchar(100) NOT NULL,
+ message varchar(3000) NOT NULL,
+ state text NOT NULL DEFAULT 'queued' CHECK(state IN ('queued','sending','accepted','needs_activation','unconfirmed','rejected')),
+ attempts integer NOT NULL DEFAULT 0,
+ next_attempt timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS formsubmit_outbox_pending ON formsubmit_outbox(next_attempt) WHERE state='queued';

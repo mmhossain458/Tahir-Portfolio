@@ -8,16 +8,16 @@
         }
         reverse_proxy api:8000
     }
-    @public path /login.html /account.css
-    handle @public {
-        root * /srv
-        file_server
-    }
-    handle {
+    @private path /profile.html
+    handle @private {
         forward_auth api:8000 {
             uri /auth/check
         }
         header Cache-Control "private, no-store"
+        root * /srv
+        file_server
+    }
+    handle {
         root * /srv
         file_server
     }

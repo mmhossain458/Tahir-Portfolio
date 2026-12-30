@@ -24,6 +24,16 @@ if [ ! -e .env ]; then
   chmod 600 .env
   unset secret
 fi
+chmod 600 .env
+if command -v python3 >/dev/null; then
+    printf 'Configure Firebase Authentication now? [y/N] '
+    read -r setup
+    case "$setup" in y|Y|yes|YES) python3 deploy/configure-firebase.py ;; esac
+fi
+if grep -q '^PUBLIC_ORIGIN=' .env && ! grep -qx 'PUBLIC_ORIGIN=http://127.0.0.1:18480' .env; then
+    echo 'Refusing to start stage with a non-stage PUBLIC_ORIGIN. Reconfigure for staging first.'
+    exit 1
+fi
 docker compose -p tahir-stage -f compose.stage.yaml up -d --build
 echo 'Waiting for the PostgreSQL-backed API...'
 healthy=0
@@ -43,5 +53,7 @@ if command -v python3 >/dev/null; then
 else
   echo 'python3 missing on host — database write smoke test skipped.'
 fi
+echo 'Running real PostgreSQL/HTTP tests on stage only...'
+docker compose -p tahir-stage -f compose.stage.yaml exec -T api python integration_check.py
 echo 'Stage ready on loopback only. Production site was not modified.'
 echo 'The public contact form uses FormSubmit. The separate Python contact API is for learning; its SMTP worker is not enabled by this script.'
